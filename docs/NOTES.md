@@ -90,6 +90,17 @@ A song is an order of patterns; a pattern is commands for all four channels: not
 a sound effect: for each channel a small program that writes its registers. Effects of the game take a channel from
 the music until they end. `game/sound.c` has the commands; it all runs once a frame, in `UpdateSound`.
 
+## The screen, line by line
+Three effects change the scroll while the picture is drawn, by an interrupt at a chosen line (`game/lines.c`):
+- Ma'akai Volcano's heat: a wave of ten steps, one every two lines.
+- The warp before a boss: the scroll of every second line comes from a table.
+- The mission number, which is pulled down the screen like a blind.
+
+The port's picture is the same as the emulator's but for: the first frame after the screen turns on (blank on the hardware);
+a few pixels at the left of the warp, where the original changes the scroll too late in the line; and lines 2 and 3 of the
+volcano in frames where the original is busy and its interrupt comes late. The sound has the same loudness and
+tones; only where each wave starts differs.
+
 ## Bugs of the original, kept in the C
 - After something hits the ship, the sound call loses the registers with the ship's left and right edges: for the rest of
   that list the ship is a strip off the left of the screen. In effect the ship takes one hit a frame of each kind.

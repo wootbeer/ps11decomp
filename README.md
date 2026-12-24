@@ -7,22 +7,34 @@ Unofficial fan project, not affiliated with the rights holders. **No game files 
 your own copy of the game.
 
 ## Status
-Early: there is nothing to play yet. See [docs/PLAN.md](docs/PLAN.md).
+The whole game plays, as the original did. The modern features come next; see [docs/PLAN.md](docs/PLAN.md).
 
 - [x] The whole ROM builds from assembly back to the original, byte for byte (SHA-1 match)
-- [x] Code told apart from data, about 18,000 instructions; playing in all eight levels found none missed
-- [x] A test rig that runs the original with scripted input, the same every run
-- [ ] Names: 407 of 413 routines, 164 variables so far
-- [ ] Every routine as readable C, checked against the original. So far about 85% of the code: the
-      ship, weapons, enemies, levels, mini bosses, the eight bosses and the sound (`game/`). The menus and story are left
-- [ ] The SDL3 port, then its modern features
+- [x] The whole game as readable C, checked against the original: played side by side for 150,000 frames, all of
+      memory is the same in every one
+- [x] The SDL3 port for Windows, Linux, the Steam Deck and Android. New: not yet tried on many machines
+- [ ] Modern features, all off by default
 
 ## Game Files
-Put your ROM at `gamefiles/ps11.gbc`:
+You need the ROM of your own copy:
 
 | File | SHA-1 |
 |---|---|
 | Project S-11 (USA) | `cbedd34a0c6a2f4e58d05f0bb6d54f7cbcda815c` |
+
+The program asks for it at the first start: choose the file or its zip, or drop it on the window. Or put it in a
+`gamefiles` folder beside the program. On Android the app asks for the file, a zip, or a folder to search.
+
+## Controls
+| Game Boy | In the game | Keyboard | Gamepad |
+|---|---|---|---|
+| Directions | Fly | Arrows, WASD | D-pad, left stick |
+| B | Fire | Z, J, Space | A, X (south, west) |
+| A | Bomb | X, K | B, Y (east, north) |
+| Start | Pause | Enter | Start |
+| Select | | Right Shift, Backspace, Tab | Back |
+
+F11 or Alt+Enter: full screen. On a touch screen, a stick appears under your left thumb and the buttons on the right.
 
 ## Building
 See [BUILDING.md](BUILDING.md).

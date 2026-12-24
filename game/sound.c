@@ -8,6 +8,7 @@
 enum { CHANNELS = 4, WAVE_CHANNEL = 2, NOISE_CHANNEL = 3 };
 enum { NOTES = 0x3f70, LAST_NOTE = 0x47, SONGS = 0x161e, SFX_NOTHING = 0x16a3 /* an "end" */ };
 
+#pragma pack(push, 1)
 typedef struct {
     u8 priority;
     u8 channelsFree;           /* a bit for each without an effect; the high nibble for the panning */
@@ -40,7 +41,8 @@ typedef struct {
     struct { u8 a, b; } slideArgs[4];
     struct { u8 step, unused; } slideStep[4];
     struct { u8 lo, hi; } pitchFreq;
-} __attribute__((packed)) SoundMemory;
+} SoundMemory;
+#pragma pack(pop)
 
 #define snd ((SoundMemory *)&WRAM1(0xdf80))
 _Static_assert(sizeof(SoundMemory) == 0x64, "laid out as the original's");

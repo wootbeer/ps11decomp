@@ -1,0 +1,80 @@
+# Builds every push and pull request. The game isn't in the repository, so nothing is played here.
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  linux:
+    # Built in the Steam Runtime (sniper) so it runs on the Steam Deck and most Linux from 2020 on
+    runs-on: ubuntu-latest
+    container: registry.gitlab.steamos.cloud/steamrt/sniper/sdk:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build (SDL3 built in)
+        run: |
+          cmake -S . -B build/port -DCMAKE_BUILD_TYPE=Release -DPS11_STATIC_SDL3=ON
+          cmake --build build/port -j4
+          strip build/port/ProjectS11
+      - name: Needs glibc 2.31 or older
+        run: |
+          v=$(objdump -T build/port/ProjectS11 | grep -o 'GLIBC_[0-9.]*' | sort -V | tail -1)
+          echo "$v"
+          [ "$(printf '%s\nGLIBC_2.31\n' "$v" | sort -V | tail -1)" = GLIBC_2.31 ]
+      - name: Package
+        run: |
+          mkdir -p dist
+          cp -r build/port/ProjectS11 README.md COPYING licenses dist/
+          tar -C dist -czf ProjectS11-linux.tar.gz .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ps11-linux
+          path: ProjectS11-linux.tar.gz
+
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: MinGW-w64
+        run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64
+      - name: Build (SDL3 and the C run-time built in)
+        run: |
+          cmake -S . -B build/port -DCMAKE_BUILD_TYPE=Release -DPS11_STATIC_SDL3=ON -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64.cmake
+          cmake --build build/port -j4
+          x86_64-w64-mingw32-strip build/port/ProjectS11.exe
+          mkdir -p dist
+          cp -r build/port/ProjectS11.exe README.md COPYING licenses dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ps11-windows
+          path: dist/
+
+  msvc:
+    # Only checks that Visual Studio builds it too
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build with Visual Studio
+        run: |
+          cmake -S . -B build/port -A x64 -DPS11_STATIC_SDL3=ON
+          cmake --build build/port --config Release -j 4
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: NDK and CMake
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "ndk;26.3.11579264" "cmake;3.22.1" > /dev/null
+      - name: Build the APK (SDL3 built for each processor; signed with a debug key)
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ps11-android
+          path: android/app/build/outputs/apk/release/app-release.apk

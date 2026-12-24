@@ -40,7 +40,14 @@ enum {
 };
 
 /* The CPU and all the targets are little-endian: a plain word is read as it is. */
-typedef struct { u16 v; } __attribute__((packed, may_alias)) Word;
+#ifdef _MSC_VER
+#define MAY_ALIAS
+#else
+#define MAY_ALIAS __attribute__((may_alias))
+#endif
+#pragma pack(push, 1)
+typedef struct { u16 v; } MAY_ALIAS Word;
+#pragma pack(pop)
 /* The game keeps positions, speeds and links the other way round, high byte first. */
 typedef struct { u8 hi, lo; } Big;
 

@@ -22,20 +22,22 @@ Each routine runs beside the original from the same states, and all of memory is
 - [x] The ship, weapons, bombs, the status bar
 - [x] Levels: the scripts, the map, mini bosses, the main loop
 - [x] The eight bosses
-- [ ] Title, menus, story, warp and continue screens, credits
+- [x] Title, menus, story, warp and continue screens, credits
 - [x] Sound: music and effects
-- [ ] The two effects that change by screen line: the volcano's heat, the warp (interrupts in the original)
-- [ ] The whole game on the C, frame by frame the same as the original
+- [x] The effects that change by screen line: the volcano's heat, the warp, the mission number (interrupts in the original)
+- [x] The whole game on the C, frame by frame the same as the original (`rig whole`)
 
 ## 4. The port
 SDL3, CMake; Windows, Linux, Steam Deck, Android. The original's look and play by default.
-- [ ] Video, sound, input
-- [ ] Finding the ROM: `gamefiles/` on the desktop; on Android the Descore picker, as in odelldecomp
-- [ ] Touch controls
-- [ ] Builds on GitHub Actions
+- [x] Video, sound, input (`port/`)
+- [x] Finding the ROM: folders, a file dialog or drag and drop on the desktop; on Android the Descore picker, as in odelldecomp
+- [x] Touch controls
+- [x] Builds on GitHub Actions
+- [ ] Tried on real machines: Windows, a Steam Deck, Android phones
+- [ ] Releases: a signing key for Android, version tags
 
 ## 5. Modern features (all off by default)
-- [ ] Gamepad and remapping, save states, rewind, fast-forward, screen filters
+- [ ] Remapping, save states, rewind, fast-forward, screen filters
 - [ ] Widescreen: the map is only 128 pixels wide, so the sides need the status bar, art or an upright view that shows
       more of the way ahead
 - [ ] More sprites than the hardware's 40, without the flicker

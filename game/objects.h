@@ -31,7 +31,9 @@ enum {
 };
 
 /* The two ends of a kind of object: the ones in play and the free ones. */
-typedef struct { u16 head, free; } __attribute__((packed, may_alias)) ObjectList;
+#pragma pack(push, 1)
+typedef struct { u16 head, free; } MAY_ALIAS ObjectList;
+#pragma pack(pop)
 
 #define LIST(a) ((ObjectList *)&RAM8(a))
 #define wPlayerShots LIST(0xc503)

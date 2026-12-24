@@ -1,5 +1,28 @@
 # Building
 
+## The port
+Needs CMake 3.16 or newer and a C compiler: Visual Studio, GCC, Clang or MinGW-w64. SDL3 is downloaded and built in if it
+isn't installed.
+```
+cmake -S . -B build/port
+```
+```
+cmake --build build/port --config Release
+```
+On Linux, SDL3 also needs the headers for X11 or Wayland and for sound; its
+[README](https://github.com/libsdl-org/SDL/blob/main/docs/README-linux.md) lists the packages. `-DPS11_STATIC_SDL3=ON`
+builds SDL3 in even if there is one.
+
+Android: open `android/` in Android Studio, or, with the SDK, NDK 26.3.11579264 and CMake 3.22.1:
+```
+cd android && ./gradlew assembleRelease
+```
+
+GitHub Actions builds all of them on each push (`.github/workflows/build.yml`).
+
+`--test-frames N`, `--test-keys FILE` (one byte a frame, the bits of `KEY_*`), `--test-pictures PREFIX` and `--test-sound FILE`
+run the program without waiting and save what it shows and plays.
+
 ## The decomp
 Needs Python 3, [RGBDS](https://rgbds.gbdev.io) 0.9 or newer (tested with 0.9.4) and your ROM at `gamefiles/ps11.gbc`.
 ```
@@ -34,7 +57,13 @@ build/rig/rig play gamefiles/ps11.gbc build/rig/cgb_boot.bin rig/scripts/start.t
 ```
 python3 tools/compare.py
 ```
-About a minute and a half on four cores. Plays the start of all eight levels, each mini boss and boss, a game over, and
+About three minutes on four cores; add `20000 routines` or `1 whole` for one of the two halves.
+
+**Routines.** Plays the start of all eight levels, each mini boss and boss, a game over, the menus and
 thousands of made-up scenes. Each time the original runs a routine that is
 in `game/`, the C runs from the same memory, and what both leave there and write to the hardware must be the same.
 It also says how much of the original's code was compared. `rig/check.c` has the details.
+
+**The whole game.** Plays the same with the complete C game beside the original. The C gets only the buttons, and
+after each frame all of memory must be the same. The picture and the sound come from `port/hw.c`, the port's own: the
+pictures are counted where they differ, with `PS11_DIFFS=1` saved too, and `PS11_SOUND=NAME` saves both sounds.
