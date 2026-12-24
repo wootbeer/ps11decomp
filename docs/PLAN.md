@@ -17,8 +17,13 @@ into the same bytes. It stays as it is in `decomp/`, for history. The C and the 
 - [ ] The data: sprites, maps, songs, palettes
 
 ## 3. The game as C
-- [ ] Routines as readable C in `game/`, on the names above
-- [ ] Each one run beside the original from the same states, and all of memory compared
+Each routine runs beside the original from the same states, and all of memory is compared (`tools/compare.py`).
+- [x] Objects: enemies, shots, items, explosions, collisions
+- [x] The ship, weapons, bombs, the status bar
+- [ ] Levels: the scripts, the map, mini bosses, the main loop
+- [ ] The eight bosses
+- [ ] Title, menus, story, warp and continue screens, credits
+- [ ] Sound
 - [ ] The whole game on the C, frame by frame the same as the original
 
 ## 4. The port

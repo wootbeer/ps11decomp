@@ -12,7 +12,7 @@ c1a6 wStateBank
 c1a8 wLevelUpdateFunc
 c1aa wFlashFrame
 c1ab wBombFlash ; frames of the bomb's flash left
-c1ac wBombDriftX
+c1ac wBombFlashScrollY
 c1ad wBombTimer ; frames until the bomb goes off
 c1ae wBombX
 c1af wBombY
@@ -89,9 +89,9 @@ c50f wItems
 c511 wItemsFree
 c513 wBossParts
 c515 wBossPartsFree
-c517 wUnusedList
-c519 wExplosionsFree
-c51b wExplosions
+c517 wSmallExplosions
+c519 wSmallExplosionsFree
+c51b wDyingEnemies ; enemies that explode; they go back to wEnemiesFree
 c51d wObjectToFree
 c51f wStateVars ; what the state that runs keeps: up to $c52c
 c61f wMiniBoss ; its number, $80 added once it is beaten, $ff none
@@ -320,12 +320,12 @@ ffba hHazeScrollY
 02:4c28 AllocBossPart
 02:4c2d AllocExplosion
 02:4c32 AllocObject ; hl: the free list; carry when there is none
-02:4c64 Obj_BossPart ; goes when its flag is cleared
+02:4c64 Obj_BossPart ; goes when its flag 0 is set
 02:4c70 Obj_Straight ; goes when it leaves the top or bottom
 02:4c7a Obj_StraightAnyEdge
 02:4c8e Obj_FallingFlame
-02:4cb5 Obj_RisingUnused
-02:4cdc Obj_FallingUnused
+02:4cb5 Obj_Missile ; faster and faster up
+02:4cdc Obj_SpeedingDown
 02:4d03 Obj_EnemyExplosion
 02:4d20 Obj_SmallExplosion
 02:4d3d Enemy_SwoopUp ; turns back up, aims a shot
@@ -360,7 +360,16 @@ ffba hHazeScrollY
 02:58a3 Enemy_Carrier ; drops small ones
 02:58f2 Enemy_SwingSide
 02:5940 Enemy_StopAndFire
-02:59ae Enemy_Seeker
+02:59ae Enemy_Seeker ; aims itself at the ship every 7 frames
+02:5ad7 Enemy_Sway
+02:5b6f Enemy_DiveAndAim
+02:5bdf Enemy_SquareA ; around a rectangle
+02:5cd3 Enemy_SquareB
+02:5dc7 Enemy_Brake
+02:5e32 Enemy_FireSpread
+02:5e8c Enemy_TurnAndFireA ; sideways, back, straight up, a volley at each turn
+02:5f28 Enemy_TurnAndFireB
+02:5fce Enemy_Shaker ; stops, shakes, jumps sideways, goes on
 02:7e60 ContinueScreen
 02:7f82 ContinueHighlight
 

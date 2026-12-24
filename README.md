@@ -12,8 +12,9 @@ Early: there is nothing to play yet. See [docs/PLAN.md](docs/PLAN.md).
 - [x] The whole ROM builds from assembly back to the original, byte for byte (SHA-1 match)
 - [x] Code told apart from data, about 18,000 instructions; playing in all eight levels found none missed
 - [x] A test rig that runs the original with scripted input, the same every run
-- [ ] Names: 292 of 413 routines, 145 variables so far
-- [ ] Every routine as readable C, checked against the original
+- [ ] Names: 301 of 413 routines, 145 variables so far
+- [ ] Every routine as readable C, checked against the original. So far 74 routines, about a third of the code: the ship,
+      weapons, bombs, enemies, shots, items and what hits what (`game/`)
 - [ ] The SDL3 port, then its modern features
 
 ## Game Files

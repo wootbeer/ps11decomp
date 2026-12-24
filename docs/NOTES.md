@@ -52,10 +52,12 @@ free ones for each kind.
 | a, c | X, X speed (8.8) |
 | e | sprite |
 | f | hits left |
-| 10-13 | the routine's own |
+| 10, 11 | the routine's own: a timer, a step |
+| 12 | score, BCD |
+| 13 | the routine's own, from the level script |
 | 14 | `jp`, 15-16 the object's routine |
 | 17 | frames it still shows as hit |
-| 18 | flags: 0-1 the item it leaves, 2 can't touch the ship, 3 can't be hit |
+| 18 | flags: 0-1 the item it leaves, 2 can't touch the ship, 3 can't be hit, 4 shots push it back |
 
 The routine is called by jumping to offset 14, so changing 15-16 changes what the object does: an enemy that dies
 becomes its explosion that way.
@@ -66,6 +68,15 @@ becomes its explosion that way.
 - An item of the weapon you have adds power; another one changes the weapon and also adds power.
 - `wArmor` is $90 when full. A bump or shot takes some; at 0 the ship is lost.
 - The ship moves to a target an eighth of the way each frame, which is why it glides.
+
+## Bugs of the original, kept in the C
+- After something hits the ship, the sound call loses the registers with the ship's left and right edges: for the rest of
+  that list the ship is a strip off the left of the screen. In effect the ship takes one hit a frame of each kind.
+- A list's links are tested by comparing their two bytes, so the sixth item's address, `$d6d6`, looks like none. Six items at
+  once break the list and can hang the game.
+- An enemy the bomb kills moves to the list of the exploding ones and the bomb's loop goes along: the enemies after it are
+  spared that time.
+- If that enemy leaves an item, the blast's top and left become the enemy's place.
 
 ## Hidden
 On the title screen, Select three times, B twice, then Start shows the ending.

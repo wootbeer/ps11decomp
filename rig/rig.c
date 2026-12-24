@@ -9,9 +9,15 @@
  * "poke ADDRESS VALUE" (hex) writes a byte of RAM once, "hold ADDRESS VALUE" before every
  * frame from there on.
  *
+ * "-c COVERED" with either compares the C of game/ with the original as it plays (see check.c), and
+ * marks in COVERED, laid out as a trace, the code of the original that was compared.
+ *
+ *   rig fuzz ROM BOOT SCRIPT CALLS SEED -c COVERED    plays the script, then compares made-up scenes
+ *
  * A trace is one byte for each ROM byte: bit 0 an instruction starts here, bit 1 another
  * byte of an instruction, bit 2 read as data. An existing trace is added to.
  */
+#include "check.h"
 #include <Core/gb.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -21,8 +27,10 @@
 #define ROM_MAX (8 << 20)
 enum { T_OP = 1, T_ARG = 2, T_DATA = 4 };
 
-static GB_gameboy_t *gb;
+GB_gameboy_t *gb;
 static uint8_t trace[ROM_MAX];
+static uint8_t covered[ROM_MAX];
+static const char *covered_name;
 static size_t rom_size;
 static uint32_t pixels[160 * 144];
 static unsigned found; /* instructions seen for the first time */
@@ -54,6 +62,7 @@ static size_t rom_offset(uint16_t a)
 static void on_exec(GB_gameboy_t *g, uint16_t a, uint8_t op)
 {
     (void)g;
+    if (covered_name) check_exec(a, op);
     size_t o = rom_offset(a);
     in_fetch = op_len[op] - 1;
     fetch_pc = a;
@@ -66,12 +75,20 @@ static void on_exec(GB_gameboy_t *g, uint16_t a, uint8_t op)
 
 static uint8_t on_read(GB_gameboy_t *g, uint16_t a, uint8_t v)
 {
+    if (covered_name) check_read(a, v);
     if (a >= 0x8000) return v;
     if (a == (uint16_t)g->pc || a == (uint16_t)(g->pc - 1)) return v; /* a fetch */
     if (a > fetch_pc && a <= fetch_pc + 2) return v;
     size_t o = rom_offset(a);
     if (o != SIZE_MAX) trace[o] |= T_DATA;
     return v;
+}
+
+static bool on_write(GB_gameboy_t *g, uint16_t a, uint8_t v)
+{
+    (void)g;
+    check_write(a, v);
+    return true;
 }
 
 static uint32_t on_rgb(GB_gameboy_t *g, uint8_t r, uint8_t gr, uint8_t b)
@@ -102,6 +119,10 @@ static void start(const char *rom, const char *boot)
     while (!gb->boot_rom_finished) GB_run(gb);
     GB_set_execution_callback(gb, on_exec);
     GB_set_read_memory_callback(gb, on_read);
+    if (covered_name) {
+        GB_set_write_memory_callback(gb, on_write);
+        check_start(covered);
+    }
 }
 
 static void frame(unsigned keys)
@@ -127,16 +148,16 @@ static void shot(const char *prefix, int n)
     fclose(f);
 }
 
-static void load_trace(const char *n)
+static void load_bytes(const char *n, uint8_t *to)
 {
     FILE *f = fopen(n, "rb");
-    if (f) { if (!fread(trace, 1, rom_size, f)) {} fclose(f); }
+    if (f) { if (!fread(to, 1, rom_size, f)) {} fclose(f); }
 }
 
-static void save_trace(const char *n)
+static void save_bytes(const char *n, const uint8_t *from)
 {
     FILE *f = fopen(n, "wb");
-    if (!f || fwrite(trace, 1, rom_size, f) != rom_size) { perror(n); exit(1); }
+    if (!f || fwrite(from, 1, rom_size, f) != rom_size) { perror(n); exit(1); }
     fclose(f);
 }
 
@@ -158,7 +179,7 @@ static int play(int argc, char **argv)
         if (!strcmp(argv[i], "-t")) trace_name = argv[i + 1];
         if (!strcmp(argv[i], "-s")) prefix = argv[i + 1];
     }
-    if (trace_name) load_trace(trace_name);
+    if (trace_name) load_bytes(trace_name, trace);
     FILE *f = fopen(argv[4], "r");
     if (!f) { perror(argv[4]); return 1; }
     char line[256], keys[32], extra[32];
@@ -179,7 +200,7 @@ static int play(int argc, char **argv)
         if (!strcmp(extra, "shot")) shot(prefix, total);
     }
     fclose(f);
-    if (trace_name) save_trace(trace_name);
+    if (trace_name) save_bytes(trace_name, trace);
     printf("%d frames\n", total);
     return 0;
 }
@@ -197,7 +218,7 @@ static int explore(int argc, char **argv)
     const char *trace_name = argv[4];
     int seconds = atoi(argv[5]);
     rnd_state = strtoul(argv[6], NULL, 0) * 2654435761u | 1;
-    load_trace(trace_name);
+    load_bytes(trace_name, trace);
     size_t size = GB_get_save_state_size(gb);
     static uint8_t *pool[POOL];
     static unsigned picks[POOL];
@@ -238,15 +259,34 @@ static int explore(int argc, char **argv)
     unsigned ops = 0;
     for (size_t i = 0; i < rom_size; i++) ops += trace[i] & T_OP;
     printf("%lu frames, %d states, %u instructions seen\n", total, n, ops);
-    save_trace(trace_name);
+    save_bytes(trace_name, trace);
     return 0;
+}
+
+static int run(int argc, char **argv)
+{
+    if (argc >= 5 && !strcmp(argv[1], "play")) return play(argc, argv);
+    if (argc >= 7 && !strcmp(argv[1], "explore")) return explore(argc, argv);
+    if (argc >= 7 && !strcmp(argv[1], "fuzz") && covered_name)
+        return play(5, argv) || check_fuzz(strtoul(argv[5], NULL, 0), strtoul(argv[6], NULL, 0));
+    fprintf(stderr, "usage: rig play ROM BOOT SCRIPT [-t TRACE] [-s PREFIX] [-c COVERED]\n"
+                    "       rig explore ROM BOOT TRACE SECONDS SEED [PREFIX] [-c COVERED]\n"
+                    "       rig fuzz ROM BOOT SCRIPT CALLS SEED -c COVERED\n");
+    return 2;
 }
 
 int main(int argc, char **argv)
 {
-    if (argc >= 5 && !strcmp(argv[1], "play")) { start(argv[2], argv[3]); return play(argc, argv); }
-    if (argc >= 7 && !strcmp(argv[1], "explore")) { start(argv[2], argv[3]); return explore(argc, argv); }
-    fprintf(stderr, "usage: rig play ROM BOOT SCRIPT [-t TRACE] [-s PREFIX]\n"
-                    "       rig explore ROM BOOT TRACE SECONDS SEED [PREFIX]\n");
-    return 2;
+    if (argc >= 7 && !strcmp(argv[argc - 2], "-c")) {
+        covered_name = argv[argc - 1];
+        argc -= 2;
+    }
+    if (argc >= 5) start(argv[2], argv[3]);
+    if (covered_name) load_bytes(covered_name, covered);
+    int result = run(argc, argv);
+    if (covered_name) {
+        save_bytes(covered_name, covered);
+        if (strcmp(argv[1], "fuzz") && !check_report()) result = 1;
+    }
+    return result;
 }
