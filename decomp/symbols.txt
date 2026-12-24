@@ -1,4 +1,5 @@
-# Names. BANK:ADDRESS NAME ; note   for the ROM, ADDRESS NAME ; note   for RAM.
+# Names. BANK:ADDRESS NAME ; note   for the ROM, ADDRESS NAME[SIZE] ; note   for RAM.
+# A RAM name with a bank is only for the code in that bank.
 # The weapons, items and levels have the names the game's manual gives them. The others
 # are ours, from what the code does.
 
