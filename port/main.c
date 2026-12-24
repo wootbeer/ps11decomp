@@ -53,7 +53,7 @@ void ApplySettings(void)
     }
     if (audio) SDL_SetAudioStreamGain(audio, settings.volume * settings.volume / 100.0f);
     moreSprites.on = settings.all_sprites;
-    fixItemList = settings.fix_bugs;
+    fixes = (struct Fixes){.items = settings.fix_items, .shipHits = settings.fix_ship_hits, .bomb = settings.fix_bomb};
 }
 
 /* ---- Buttons ---- */

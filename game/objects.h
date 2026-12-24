@@ -49,7 +49,12 @@ enum { OBJECT_LISTS = 6 };
 /* Objects are in RAM bank 2; lists keep their addresses there. */
 static inline Object *ObjectAt(u16 addr) { return addr ? (Object *)&mem.wram[2][addr & 0xfff] : 0; }
 static inline u16 AddressOf(const Object *o) { return o ? 0xd000 + ((const u8 *)o - mem.wram[2]) : 0; }
-extern bool fixItemList;
+/* Not in the original: its bugs, fixed. All off unless the host turns them on. */
+extern struct Fixes {
+    bool items;    /* six items at once don't break their list */
+    bool shipHits; /* all that touches the ship hits it, and only that */
+    bool bomb;     /* the bomb hits every enemy in its blast, once */
+} fixes;
 
 static inline Object *NextObject(const Object *o) { return ObjectAt(GetBig(&o->next)); }
 

@@ -7,7 +7,7 @@
 enum { WIDTH = 40, HEIGHT = 22, LETTER = 8, ROW = 11 }; /* of the text */
 
 typedef void Page(void);
-static Page Top, Saves, Levels, Picture, Play, Buttons;
+static Page Top, Saves, Levels, Picture, Play, Fixes, Buttons;
 
 static SDL_Renderer *renderer;
 static Page *page;
@@ -164,7 +164,6 @@ static void Picture(void)
 
 static void Play(void)
 {
-    static const char *const bugs[] = {"As the original", "Fixed"};
     OnOff("Rapid fire while B is held", &settings.rapid_fire);
     OnOff("Endless ships", &settings.endless_lives);
     OnOff("Endless armor", &settings.endless_armor);
@@ -172,8 +171,30 @@ static void Play(void)
     OnOff("Rewind button", &settings.rewind);
     OnOff("Fast forward button", &settings.fast_forward);
     OnOff("Gamepad rumble", &settings.rumble);
-    Choice("Hang with six items", &settings.fix_bugs, 2, bugs);
+    if (Row("Fixes of the original's bugs", NULL)) Go(Fixes);
     BackRow();
+}
+
+static void Fixes(void)
+{
+    static const char *const notes[] = {
+        "", "Six at once can hang the original.", "The original counts one a frame, and",
+        "The original's spares some enemies."
+    };
+    int all = settings.fix_items && settings.fix_ship_hits && settings.fix_bomb, before = all;
+    OnOff("All of them", &all);
+    if (all != before) settings.fix_items = settings.fix_ship_hits = settings.fix_bomb = all;
+    OnOff("Many items at once", &settings.fix_items);
+    OnOff("What hits the ship (harder)", &settings.fix_ship_hits);
+    OnOff("What the bomb hits", &settings.fix_bomb);
+    if (Row("Back", NULL) || back) {
+        Go(Play);
+        selected = 7;
+    }
+    if (drawing && selected < (int)SDL_arraysize(notes)) {
+        Letters(2 * LETTER, RowY(rows + 1), notes[selected], 0x6a7690);
+        if (selected == 2) Letters(2 * LETTER, RowY(rows + 2), "things at the left edge then hit too", 0x6a7690);
+    }
 }
 
 static void ButtonNames(const Binding *b, char *text, size_t size)
@@ -234,7 +255,7 @@ static void Draw(void)
 {
     static const struct { Page *page; const char *title; } titles[] = {
         {Top, "PROJECT S-11"}, {Saves, "SAVE AND LOAD"}, {Levels, "CHOOSE A LEVEL"}, {Picture, "PICTURE AND SOUND"},
-        {Play, "PLAY"}, {Buttons, "BUTTONS"}
+        {Play, "PLAY"}, {Fixes, "FIXES"}, {Buttons, "BUTTONS"}
     };
     int w, h;
     SDL_GetCurrentRenderOutputSize(renderer, &w, &h);

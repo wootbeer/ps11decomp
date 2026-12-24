@@ -4,8 +4,8 @@
 /* The game tests a link by comparing its two bytes with each other. Of all the addresses in
  * use, only the sixth item's, $d6d6, looks empty by mistake: with six items on the screen the
  * list breaks, and the original can hang. */
-bool fixItemList; /* not in the original: links are tested as they should be */
-static bool IsLinked(const Big *link) { return fixItemList ? GetBig(link) != 0 : link->hi != link->lo; }
+struct Fixes fixes;
+static bool IsLinked(const Big *link) { return fixes.items ? GetBig(link) != 0 : link->hi != link->lo; }
 
 static void InitObjectList(u16 addr, int count, ObjectList *list)
 {

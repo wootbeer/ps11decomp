@@ -58,6 +58,10 @@ build/rig/rig play gamefiles/ps11.gbc build/rig/cgb_boot.bin rig/scripts/start.t
 python3 tools/compare.py
 python3 tools/states.py     # the port's saved games and rewind
 ```
+The fixes of the original's bugs have a test of their own, which needs no ROM:
+```
+cc -std=gnu11 -o build/fixes rig/fixes.c game/*.c -lm && build/fixes
+```
 `compare.py` takes about three minutes on four cores; add `20000 routines` or `1 whole` for one of the two halves.
 
 **Routines.** Plays the start of all eight levels, each mini boss and boss, a game over, the menus and

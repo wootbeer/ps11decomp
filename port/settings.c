@@ -7,7 +7,8 @@ static const struct { const char *name; int *value, most; } lines[] = {
     {"full screen", &settings.full_screen, 1}, {"scale", &settings.scale, 1}, {"filter", &settings.filter, 3},
     {"lcd colors", &settings.lcd_colors, 1}, {"all sprites", &settings.all_sprites, 1}, {"volume", &settings.volume, 10},
     {"rumble", &settings.rumble, 1}, {"rapid fire", &settings.rapid_fire, 1}, {"endless lives", &settings.endless_lives, 1},
-    {"endless armor", &settings.endless_armor, 1}, {"endless bombs", &settings.endless_bombs, 1}, {"fix bugs", &settings.fix_bugs, 1},
+    {"endless armor", &settings.endless_armor, 1}, {"endless bombs", &settings.endless_bombs, 1}, {"fix six items", &settings.fix_items, 1},
+    {"fix ship hits", &settings.fix_ship_hits, 1}, {"fix bomb", &settings.fix_bomb, 1},
     {"rewind", &settings.rewind, 1}, {"fast forward", &settings.fast_forward, 1}, {"start lives", &settings.start_lives, 5},
     {"slot", &settings.slot, SLOTS - 1}, {"best score", &settings.best_score, 9999}
 };

@@ -22,6 +22,8 @@ jobs:
         run: |
           code=0; SDL_VIDEODRIVER=offscreen SDL_RENDER_DRIVER=software build/port/ProjectS11 --test-frames 5 || code=$?
           [ $code = 2 ]
+      - name: The fixes of the original's bugs
+        run: gcc -std=gnu11 -O1 -o build/fixes rig/fixes.c game/*.c -lm && build/fixes
       - name: Needs glibc 2.31 or older
         run: |
           v=$(objdump -T build/port/ProjectS11 | grep -o 'GLIBC_[0-9.]*' | sort -V | tail -1)

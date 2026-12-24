@@ -108,15 +108,20 @@ raise `VERSION` in `port/state.c`: older saved games are then refused. Rewind ke
 the port leaves the game with `longjmp` and calls `ResumeLevel`.
 
 ## Bugs of the original, kept in the C
-- After something hits the ship, the sound call loses the registers with the ship's left and right edges: for the rest of
-  that list the ship is a strip off the left of the screen. In effect the ship takes one hit a frame of each kind.
-- A list's links are tested by comparing their two bytes, so the sixth item's address, `$d6d6`, looks like none. Six items at
-  once break the list and can hang the game.
-- An enemy the bomb kills moves to the list of the exploding ones and the bomb's loop goes along: the enemies after it are
-  spared that time.
-- Every effect plays at the same pitch: the pitch goes in a register that the call through `FarCall` overwrites.
+The port can fix the first three (`fixes` in `game/objects.h`); all are off by default.
+- **Ship hits.** After something hits the ship, the sound call loses the registers with the ship's left and right edges:
+  for the rest of that list the ship is a strip off the left of the screen. In effect the ship takes one hit a frame of
+  each kind, and things at the left edge can hit it from afar.
+- **Items.** A list's links are tested by comparing their two bytes, so the sixth item's address, `$d6d6`, looks like none.
+  Six items at once break the list and can hang the game.
+- **Bomb.** An enemy the bomb kills moves to the list of the exploding ones and the bomb's loop goes along: the enemies
+  after it are spared that time, and exploding ones can be hit again. If that enemy leaves an item, the blast's top and
+  left become the enemy's place.
+
+Not fixed:
+- Every effect plays at the same pitch: the pitch goes in a register that the call through `FarCall` overwrites. No caller
+  sets a pitch, so what was meant isn't known.
 - Boss 7: freeing an eye overwrites the loop's count, so it looks at more parts. Nothing comes of it.
-- If that enemy leaves an item, the blast's top and left become the enemy's place.
 
 ## Hidden
 On the title screen, Select three times, B twice, then Start shows the ending.

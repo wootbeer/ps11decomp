@@ -49,7 +49,9 @@ In the menu, which stops the game. Without them the game plays exactly as the or
 - **Choose a level**, with 3 to 5 ships in reserve
 - **Picture**: whole pixels or as large as it fits; LCD grid, scanlines or smooth; the colors of the Game Boy Color's
   own screen; all sprites at once, without the flicker
-- **Play**: rapid fire, endless ships, armor or bombs, gamepad rumble, and a fix for the original's hang with six items
+- **Play**: rapid fire, endless ships, armor or bombs, gamepad rumble
+- **Fixes of the original's bugs**, each with its own switch: the hang with six items, the bomb that spares some enemies,
+  and what hits the ship (harder: the original counts one hit a frame of each kind)
 - **Best score**, kept from levels played without the endless options
 
 ## Building

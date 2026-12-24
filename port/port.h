@@ -21,7 +21,8 @@ enum { FILTER_NONE, FILTER_GRID, FILTER_SCANLINES, FILTER_SMOOTH };
 extern struct Settings {
     int full_screen, scale, filter, lcd_colors, all_sprites;
     int volume, rumble;
-    int rapid_fire, endless_lives, endless_armor, endless_bombs, fix_bugs;
+    int rapid_fire, endless_lives, endless_armor, endless_bombs;
+    int fix_items, fix_ship_hits, fix_bomb;
     int rewind, fast_forward;
     int start_lives, slot, best_score;
 } settings;

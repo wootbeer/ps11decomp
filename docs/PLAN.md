@@ -43,7 +43,6 @@ SDL3, CMake; Windows, Linux, Steam Deck, Android. The original's look and play b
 - [x] Screen filters, the LCD's colors, sizes that aren't whole
 - [x] All sprites, more than the hardware's 40, without the flicker
 - [x] Level select, endless ships, armor and bombs, best score
-- [x] The fix of the hang with six items
-- [ ] Fixes of the original's other bugs (listed in NOTES.md)
+- [x] Fixes of the original's bugs, a switch for each (`rig/fixes.c` tests them)
 - [ ] Widescreen: the map is only 128 pixels wide, so the sides need the status bar, art or an upright view that shows
       more of the way ahead

@@ -91,6 +91,7 @@ static void ShipWasHit(Box *box)
 {
     PlaySfx(SFX_SHIP_HIT);
     wShipHitFlash = 5;
+    if (fixes.shipHits) return;
     box->left = 0;
     box->right = 0x1e;
 }
@@ -175,11 +176,15 @@ static void BombHits(void)
 
     /* A killed enemy moves to the dying ones, and the loop goes with it: the enemies after it
      * are spared this time, and those already exploding can be hit again. */
-    for (Object *o = ObjectAt(wEnemies->head); o; o = NextObject(o)) {
+    Object *next;
+    for (Object *o = ObjectAt(wEnemies->head); o; o = next) {
+        next = NextObject(o);
         if (!ShotTouches(&box, o) || o->flags & OBJ_NO_HIT) continue;
         o->hitFlash = 5;
         if (Damage(o, 4)) {
             KillEnemy(o);
+            if (fixes.bomb) continue;
+            next = NextObject(o);
             /* Leaving an item uses the same two bytes as the blast's top and left. */
             if (o->flags & OBJ_ITEM) {
                 box.top = o->y.hi;
