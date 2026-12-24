@@ -20,7 +20,7 @@ cd android && ./gradlew assembleRelease
 
 GitHub Actions builds all of them on each push (`.github/workflows/build.yml`).
 
-`--test-frames N`, `--test-settings` (use the player's), `--test-state FRAME`, `--test-rewind FRAMES`, `--test-keys FILE` (one byte a frame, the bits of `KEY_*`), `--test-pictures PREFIX` and `--test-sound FILE`
+`--test-frames N`, `--test-settings` (use the player's), `--test-level 1-8` (start there), `--test-state FRAME`, `--test-rewind FRAMES`, `--test-keys FILE` (one byte a frame, the bits of `KEY_*`), `--test-pictures PREFIX` and `--test-sound FILE`
 run the program without waiting and save what it shows and plays.
 
 ## The decomp

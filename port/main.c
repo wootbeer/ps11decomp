@@ -27,7 +27,7 @@ static bool level_on;
 static bool want_menu;
 
 /* For tests: runs without waiting, takes the buttons from a file, saves pictures. */
-static struct { long frames, frame; const u8 *keys; size_t keys_size; const char *pictures; SDL_IOStream *sound; long state, rewind; bool settings; } test;
+static struct { long frames, frame; const u8 *keys; size_t keys_size; const char *pictures; SDL_IOStream *sound; long state, rewind, level; bool settings; } test;
 
 enum { SOUND_RATE = 48000 };
 
@@ -398,6 +398,7 @@ int main(int argc, char **argv)
         else if (!SDL_strcmp(argv[i], "--test-settings")) test.settings = true;
         else if (!SDL_strcmp(argv[i], "--test-state") && i + 1 < argc) test.state = SDL_atoi(argv[++i]);
         else if (!SDL_strcmp(argv[i], "--test-rewind") && i + 1 < argc) settings.rewind = test.rewind = SDL_atoi(argv[++i]);
+        else if (!SDL_strcmp(argv[i], "--test-level") && i + 1 < argc) test.level = SDL_atoi(argv[++i]);
         else if (!SDL_strcmp(argv[i], "--test-frames") && i + 1 < argc) test.frames = SDL_atoi(argv[++i]);
         else if (!SDL_strcmp(argv[i], "--test-keys") && i + 1 < argc) {
             test.keys = SDL_LoadFile(argv[++i], &size);
@@ -446,6 +447,10 @@ int main(int argc, char **argv)
 
     HwReset();
     int how = setjmp(start); /* the game comes back here when it starts over */
+    if (how == START_FIRST && test.level >= 1 && test.level <= 8) {
+        how = START_LEVEL;
+        start_level = test.level - 1;
+    }
     HwSprites(NULL, 0);
     level_on = false;
     if (how == START_RESUME) ResumeLevel();
