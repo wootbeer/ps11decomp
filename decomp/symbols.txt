@@ -3,38 +3,38 @@
 # are ours, from what the code does.
 
 # --- RAM: sprites and system
-c000 wOamA
+c000 wOamA[160]
 c0a0 wOamB ; the second sprite buffer; at start, the A of the boot ROM
-c1a0 wPlayerFunc ; what steers the ship: Player_ReadInput in play
+c1a0 wPlayerFunc[2] ; what steers the ship: Player_ReadInput in play
 c1a3 wPaletteToLoad ; palette the main loop copies to video RAM this frame, $ff none; 8 and up are sprites'
-c1a4 wStateFunc ; 0, or what runs each frame in place of the level's own update: address, then bank
-c1a6 wStateBank
-c1a8 wLevelUpdateFunc
+c1a4 wStateFunc[2] ; 0, or what runs each frame in place of the level's own update: address, then bank
+c1a6 wStateBank[2]
+c1a8 wLevelUpdateFunc[2]
 c1aa wFlashFrame
 c1ab wBombFlash ; frames of the bomb's flash left
 c1ac wBombFlashScrollY
 c1ad wBombTimer ; frames until the bomb goes off
 c1ae wBombX
 c1af wBombY
-c1b0 wBombGfxSrc
-c1b2 wBombGfxDest
+c1b0 wBombGfxSrc[2]
+c1b2 wBombGfxDest[2]
 c1b4 wScrollTimer ; 5 to 1: the map moves a pixel when it gets to 1
 c1b5 wScrollY
-c1b6 wMapColumnDest
-c1b8 wMapColumnSrc
-c1ba wMapBank
-c1bc wMapPtr
+c1b6 wMapColumnDest[2]
+c1b8 wMapColumnSrc[2]
+c1ba wMapBank[2]
+c1bc wMapPtr[2]
 c1be wScrollX
 c1bf wMapScrolling
 c1c0 wSavedScrollTimer
 c1c1 wSavedScrollY
-c1c2 wRowsLeft ; rows of the map still to come
-c1c4 wLevelTilesBank
-c1c6 wLevelTilesPtr
-c1c8 wLevelPaletteBank
-c1ca wLevelPalettePtr
-c1cc wScriptBank
-c1ce wScriptPtr
+c1c2 wRowsLeft[2] ; rows of the map still to come
+c1c4 wLevelTilesBank[2]
+c1c6 wLevelTilesPtr[2]
+c1c8 wLevelPaletteBank[2]
+c1ca wLevelPalettePtr[2]
+c1cc wScriptBank[2]
+c1ce wScriptPtr[2]
 c1d0 wScriptDelay ; script steps until its next line
 c1d1 wScriptRunning
 c1d2 wLevelDone ; set by the script's end
@@ -51,8 +51,8 @@ c1dc wShipSprite
 c1de wFireDelay ; frames until holding B fires again; a new press fires at once
 c1df wShipBlink ; frames the ship can't be hit
 c1e0 wAutopilot ; frames the ship flies by itself to wAutopilotX, wAutopilotY
-c1e1 wTargetX ; where the ship is going; it follows an eighth of the way each frame
-c1e3 wTargetY
+c1e1 wTargetX[2] ; where the ship is going; it follows an eighth of the way each frame
+c1e3 wTargetY[2]
 c1e5 wShipHitFlash
 c1e6 wShipExplosion
 c1e7 wReloadTimer
@@ -62,9 +62,9 @@ c1ea wAutopilotY
 c1eb wCreditsTimer
 c1ec wCreditsScroll
 c1ed wCreditsLinesLeft
-c1ee wCreditsTilesPtr
-c1f0 wCreditsAttrsPtr
-c1f2 wCreditsDest
+c1ee wCreditsTilesPtr[2]
+c1f0 wCreditsAttrsPtr[2]
+c1f2 wCreditsDest[2]
 c1f4 wContinue ; the choice on the continue screen
 c1f5 wMenuItem
 c1f6 wSongChoice ; BCD
@@ -73,9 +73,9 @@ c1f8 wCheatB
 c1f9 wBriefingTimer
 c1fa wBriefingLine
 c1fb wStoryPage
-c1fc wWarpLinePtr
+c1fc wWarpLinePtr[2]
 c1fe wWarpStep
-c200 wSpriteQueue ; Y, X, sprite, flags: what is drawn this frame
+c200 wSpriteQueue[256] ; Y, X, sprite, flags: what is drawn this frame
 c500 wHeatHaze ; 1 in the volcano: a STAT interrupt waves the screen
 c501 wHeatHazeStep
 c502 wFadeMusic
@@ -92,53 +92,54 @@ c515 wBossPartsFree
 c517 wSmallExplosions
 c519 wSmallExplosionsFree
 c51b wDyingEnemies ; enemies that explode; they go back to wEnemiesFree
-c51d wObjectToFree
-c51f wStateVars ; what the state that runs keeps: up to $c52c
+c51d wObjectToFree[2]
+c51f wStateVars[256] ; what the state that runs keeps: up to $c52c
 c61f wMiniBoss ; its number, $80 added once it is beaten, $ff none
-c620 wMiniBossObject
+c620 wMiniBossObject[2]
 c622 wMiniBossX
 c623 wMiniBossY
 c624 wMiniBossStep
-c625 wMiniBossFunc
+c625 wMiniBossFunc[2]
 c627 wMiniBossStepTimer
 c628 wMiniBossWave
 c629 wMiniBossSpeedX
 c62a wMiniBossSpeedY
 c62b wMiniBossBaseX
 c62c wMiniBossBaseY
-c62d wMiniBossSteps
-d000 wPalette ; as the game sets them
-d080 wSpritePalette
-d100 wFadedPalette
-da00 wScreenBuffer
+c62d wMiniBossSteps[2]
+d000 wPalette[64] ; as the game sets them
+d080 wSpritePalette[64]
+d100 wFadedPalette[128]
+da00 wScreenBuffer[1152]
 df80 wSfxPriority
 df81 wChannelsFree ; a bit for each channel without a sound effect
-df82 wSfxTable
-df84 wSfxBank
-df86 wSfxQueue
+df82 wSfxTable[2]
+df84 wSfxBank[2]
+df86 wSfxQueue[4]
 df8a wSfxPitch
 df8b wPanning
-df8c wSfxDelay
-df90 wSfxPtr
-df98 wSfxPtrBank
+df8c wSfxDelay[4]
+df90 wSfxPtr[8]
+df98 wSfxPtrBank[8]
 dfa0 wWaveLoaded
 dfa1 wNoWaveSfx
 dfa2 wMusicPlaying
 dfa3 wMusicDelay
-dfa4 wMusicPtr
-dfa6 wMusicBank
-dfa8 wOrderPtr
-dfaa wSongBank
-dfac wInstruments
-dfae wInstrumentsBank
-dfb1 wNoteFreq
-dfb9 wNote
-dfc1 wFreq
-dfc9 wVolume
+dfa4 wMusicPtr[2]
+dfa6 wMusicBank[2]
+dfa8 wOrderPtr[2]
+dfaa wSongBank[2]
+dfac wInstruments[2]
+dfae wInstrumentsBank[2]
+dfb1 wNoteFreq[8]
+dfb9 wNote[4]
+dfc1 wFreq[8]
+dfc9 wVolume[4]
 dfcd wTempo
-dfce wSlide
-dfd2 wSlideArgs
-dfda wSlideStep
+dfce wSlide[4]
+dfd2 wSlideArgs[8]
+dfda wSlideStep[8]
+dfe2 wPitchFreq[2]
 ff80 hOamDma ; the DMA routine, copied here
 ff90 hVBlankDone
 ff91 hFrame
@@ -149,9 +150,9 @@ ff97 hKeys ; Start, Select, B, A, Down, Up, Left, Right
 ff98 hKeysChanged
 ff99 hKeysPressed
 ff9a hKeysReleased
-ff9b hVBlankJump
-ff9e hStatJump
-ffa1 hTimerJump
+ff9b hVBlankJump[3]
+ff9e hStatJump[3]
+ffa1 hTimerJump[3]
 ffa4 hRandom
 ffa5 hRandomSeed
 ffa6 hTemp0 ; mostly the Y of a new shot
@@ -164,8 +165,8 @@ ffac hSpriteQueueStart
 ffad hSpriteOrder ; the sprites go in forward and backward by turns
 ffae hShipKeys
 ffaf hShipKeysPressed
-ffb2 hShipY
-ffb4 hShipX
+ffb2 hShipY[2]
+ffb4 hShipX[2]
 ffba hHazeScrollY
 
 # --- bank 0
@@ -839,3 +840,101 @@ ffba hHazeScrollY
 00:3f70 Notes
 10:7343 SoundEffects ; 4 pointers for each: a program a channel
 00:16a3 NoSound
+
+# --- parts of long routines, that others jump to
+00:17cc SfxCh1Run
+00:17e9 SfxCh2Run
+00:1806 SfxCh3Run
+00:1823 SfxCh4Run
+00:1843 Ch1EffectDone
+00:185c Ch2EffectDone
+00:1875 Ch3EffectDone
+00:1cca MusicSetPitchSlide
+01:41a6 MainContinue
+01:56ee ScrollMap
+01:57b0 ScrollMapDone
+02:446a RunExplosion
+02:44d1 UpdateObjectLists ; the ship's shots, enemies, boss parts, enemy shots, items
+02:44df RunObject
+02:455a ObjectListDone
+02:4564 ShotsHitEnemies
+02:461e ShotsHitBossParts
+02:46b7 EnemiesHitShip
+02:4744 BossPartsHitShip
+02:47aa EnemyShotsHitShip
+02:4827 ShipTakesItem
+02:49cc BombHits
+05:7eec Boss8StepDone
+06:5fbd TitleReturn
+0c:5ee4 Boss6StepDone
+12:7e45 Boss2StepDone
+14:7aac Boss4StepDone
+
+# --- a boss's own part of wStateVars, and what each shares with others: only in that bank
+c300 wBossSprites[512] ; how its tiles make its sprites, $20 bytes each
+ce00 wBossTiles[512] ; 32 tiles, copied to video RAM all the time
+d200 wMapBuffer[2048] ; the map around the screen: tile, attributes
+15:c521 wBossX
+15:c523 wBossY
+12:c521 wBossX
+12:c523 wBossY
+0f:c521 wBossX
+14:c521 wBossX
+14:c523 wBossY
+0d:c521 wBossX
+0c:c521 wBossX
+0c:c523 wBossY
+08:c521 wBossX
+08:c523 wBossY
+05:c521 wBossX
+05:c523 wBossY
+15:c527 wBoss1Timer
+12:c529 wBoss2Timer
+12:c52a wBoss2Move
+05:c529 wBoss8Timer
+0f:c529 wBoss3Timer
+0f:c52a wBoss3Guns
+0f:c52b wBoss3Blink
+14:c52b wBoss4Timer
+14:c52c wBoss4Move
+0c:c52b wBoss6Timer
+0d:c52c wBoss5Lives
+0d:c52d wBoss5Timer
+08:c532 wBoss7Timer
+15:c520 wBossPhaseX
+15:c522 wBossPhaseY
+12:c520 wBossPhaseX
+12:c522 wBossPhaseY
+14:c520 wBossPhaseX
+14:c522 wBossPhaseY
+0c:c520 wBossPhaseX
+0c:c522 wBossPhaseY
+08:c520 wBossPhaseX
+08:c522 wBossPhaseY
+05:c520 wBossPhaseX
+05:c522 wBossPhaseY
+15:c524 wBoss1Part1[2]
+12:c524 wBoss2Part1[2]
+0f:c526 wBoss3Part1[2]
+0f:c522 wBoss3Part2[2]
+0f:c524 wBoss3Part3[2]
+14:c524 wBoss4Part1[2]
+14:c526 wBoss4Part2[2]
+14:c528 wBoss4Part3[2]
+0d:c52a wBoss5Part1[2]
+0d:c522 wBoss5Part2[2]
+0d:c524 wBoss5Part3[2]
+0d:c526 wBoss5Part4[2]
+0d:c528 wBoss5Part5[2]
+0c:c524 wBoss6Part1[2]
+0c:c526 wBoss6Part2[2]
+0c:c528 wBoss6Part3[2]
+08:c52a wBoss7Part1[2]
+08:c52c wBoss7Part2[2]
+08:c52e wBoss7Part3[2]
+08:c530 wBoss7Part4[2]
+08:c528 wBoss7Part5[2]
+08:c524 wBoss7Part6[2]
+08:c526 wBoss7Part7[2]
+05:c524 wBoss8Part1[2]
+05:c526 wBoss8Part2[2]

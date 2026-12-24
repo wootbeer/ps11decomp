@@ -6,6 +6,7 @@ Code comes from tools/codemap.py, names from decomp/symbols.txt, pointer tables 
 decomp/tables.txt. What isn't code is written as bytes. The output is the game's own
 code and data, so it is never committed.
 """
+import bisect
 import os
 import re
 import sys
@@ -29,37 +30,51 @@ IO = {0x00: 'rP1', 0x04: 'rDIV', 0x07: 'rTAC', 0x0F: 'rIF', 0x10: 'rNR10', 0x11:
 
 
 def read_symbols():
-    """{offset or RAM address + a bank mark: name}. ROM names are BANK:ADDRESS, RAM names ADDRESS."""
-    code, ram, notes = {}, {}, {}
-    names = set()
+    """{ROM offset: name}, {RAM address: name}, {name: size}, {(bank, RAM address): name}, notes. ROM names are
+    BANK:ADDRESS, RAM names ADDRESS, with [SIZE] if more than a byte; or BANK:ADDRESS, for that bank's code only."""
+    code, ram, sizes, banked, notes = {}, {}, {}, {}, {}
+    names, banked_at = set(), {}
     with open(SYMBOLS) as f:
         for n, line in enumerate(f, 1):
-            m = re.match(r'(?:([0-9a-f]{2}):)?([0-9a-f]{4})\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?:;\s*(.*))?$', line)
+            m = re.match(r'(?:([0-9a-f]{2}):)?([0-9a-f]{4})\s+([A-Za-z_][A-Za-z0-9_]*)(?:\[(\d+)\])?\s*(?:;\s*(.*))?$', line)
             if not m:
                 if line.strip() and not line.startswith('#'):
                     sys.exit(f'{SYMBOLS}:{n}: not understood: {line.strip()}')
                 continue
+            a = int(m[2], 16)
+            if m[1] is not None and a >= 0x8000:
+                if ram.get(a, m[3]) != m[3] or banked_at.setdefault(m[3], a) != a:
+                    sys.exit(f'{SYMBOLS}:{n}: {m[3]} has another place or name already')
+                for k in range(int(m[4] or 1)):
+                    if (int(m[1], 16), a + k) in banked:
+                        sys.exit(f'{SYMBOLS}:{n}: {m[3]} is where another name is')
+                    banked[int(m[1], 16), a + k] = f'{m[3]} + {k}' if k else m[3]
+                continue
             if m[3] in names:
                 sys.exit(f'{SYMBOLS}:{n}: {m[3]} is there twice')
             names.add(m[3])
-            a = int(m[2], 16)
             if m[1] is not None:
                 k = off(int(m[1], 16), a)
                 code[k] = m[3]
-                if m[4]:
-                    notes[k] = m[4]
+                if m[5]:
+                    notes[k] = m[5]
             else:
                 ram[a] = m[3]
-                if m[4]:
-                    notes['%04x' % a] = m[4]
-    return code, ram, notes
+                sizes[m[3]] = int(m[4] or 1)
+                if m[5]:
+                    notes['%04x' % a] = m[5]
+    return code, ram, sizes, banked, notes
 
 
 class Generator:
     def __init__(self, rom):
         self.rom = rom
         self.map = codemap.load(rom)
-        self.names, self.ram, self.notes = read_symbols()
+        self.names, self.ram, sizes, self.banked, self.notes = read_symbols()
+        for a, n in self.ram.items():
+            if any(a + k in self.ram for k in range(1, sizes[n])):
+                sys.exit(f'{SYMBOLS}: {n} goes over the next name')
+        self.ram_all = {a + k: f'{n} + {k}' if k else n for a, n in self.ram.items() for k in range(sizes[n])}
         self.labels = {}
         self.words = {}     # offset of a pointer in a table -> the offset it points to
         self.inside = set()
@@ -82,17 +97,73 @@ class Generator:
             if self.map.kind[o] == codemap.ARG:
                 sys.exit(f'{n} is in the middle of an instruction')
             self.labels[o] = n
+        self.name_locals()
+
+    def name_locals(self):
+        """Jump targets inside a routine become its local labels, named after what the jumps to them do."""
+        r, m = self.rom, self.map
+        starts = sorted(o for o, n in self.labels.items() if not n.startswith('_'))
+        self.scope = {}
+        for o, n in self.labels.items():
+            if n.startswith('_'):
+                self.scope[o] = self.labels[starts[bisect.bisect_right(starts, o) - 1]]
+        code = [o for o in range(len(r)) if m.kind[o] == OP]
+        at = {o: k for k, o in enumerate(code)}
+        ins = [sm83.decode(r, o, loc(o)[1]) for o in code]
+        goes, jumps = {}, {}    # place in `code` -> target, target -> the places that jump there
+        for k, o in enumerate(code):
+            if ins[k].kind in ('jr', 'jp') and ins[k].val < 0x8000:
+                bank = loc(o)[0] or ins[k].val >= 0x4000
+                goes[k] = off(int(bank), ins[k].val)
+                jumps.setdefault(goes[k], []).append(k)
+
+        def always(i):
+            return i.text in ('ret', 'reti', 'jp hl') or i.kind in ('jr', 'jp') and ',' not in i.text
+
+        def block(k):
+            """The instructions from one on, up to the next label or the end."""
+            for j in range(k, min(k + 30, len(code))):
+                if j > k and code[j] in self.labels:
+                    return
+                yield j
+                if always(ins[j]):
+                    return
+
+        def name(o):
+            k = at[o]
+            back = [j for j in jumps.get(o, ()) if code[j] >= o]
+            if back:
+                body = range(k, max(back) + 1)
+                waits = len(body) <= 6 and any(ins[j].kind == 'io' and ins[j].val & 0xFF in (0x41, 0x44) for j in body)
+                return 'wait' if waits else 'loop'
+            b = list(block(k))
+            if ins[b[-1]].text == 'ret' and all(ins[j].text.startswith(('pop', 'xor', 'scf', 'ret')) for j in b):
+                return 'done'
+            compared = {ins[j - 1].val for j in jumps.get(o, ())
+                        if ins[j - 1].text.startswith('cp a') and ins[j - 1].kind == 'imm8' and ' z' in ins[j].text}
+            if len(compared) == 1 and all(' z' in ins[j].text for j in jumps[o]):
+                return 'is%02x' % compared.pop()
+            if any(goes.get(j, o) < o and goes[j] in self.scope for j in b):
+                return 'next'
+            before = ins[k - 1]
+            if goes.get(k - 1, o) < o and ',' in before.text:
+                return 'end'
+            return 'else' if always(before) else 'skip'
+
+        count = {}
+        for o in sorted(self.scope):
+            n = name(o) if o in at else 'data'
+            c = count[self.scope[o], n] = count.get((self.scope[o], n), 0) + 1
+            self.labels[o] = '%s.%s%s' % (self.scope[o], n, c if c > 1 else '')
 
     def rom_label(self, bank, a):
         o = off(bank, a)
         return self.labels.get(o)
 
-    def ram_name(self, a):
+    def ram_name(self, a, bank):
         if a >= 0xFF00 and (a & 0xFF) in IO:
             return IO[a & 0xFF]
-        if a in self.ram:
-            return self.ram[a]
-        return None
+        return self.banked.get((bank, a)) or self.ram_all.get(a)
 
     def operand(self, o, i):
         bank = loc(o)[0]
@@ -101,10 +172,10 @@ class Generator:
             b = 1 if bank == 0 and v >= 0x4000 else bank    # bank 0 only jumps to bank 1, at start
             if v < 0x8000:
                 return self.rom_label(b, v) or '$%04x' % v
-            return self.ram_name(v) or '$%04x' % v
+            return self.ram_name(v, bank) or '$%04x' % v
         if i.kind in ('mem16', 'io'):
             if v >= 0x8000:
-                return self.ram_name(v) or '$%04x' % v
+                return self.ram_name(v, bank) or '$%04x' % v
             if v in (0x2000, 0x3000):
                 return 'rROMB0' if v == 0x2000 else 'rROMB1'
             return '$%04x' % v
@@ -123,7 +194,7 @@ class Generator:
             # negative offsets look like HRAM: ld de, -3 / add hl, de
             if v >= 0xFF80 and (r[o] != 0x21 or r[o + 3] in (0x09, 0x19)):
                 return None
-            return self.ram.get(v)
+            return self.banked.get((bank, v)) or self.ram_all.get(v)
         if r[o] == 0x21 and v < 0x8000:
             # the address of a call to another bank
             for call in (o + 3,):
@@ -133,7 +204,7 @@ class Generator:
         if v < 0x8000 and v >= 0x4000 and bank:
             n = self.names.get(off(bank, v))
             return n
-        if 0x40 <= v < 0x4000:
+        if 0x40 <= v < 0x4000 and v not in (0x40, 0x100):   # those two are only ever numbers
             return self.names.get(v)
         return None
 
@@ -176,11 +247,14 @@ class Generator:
         start, end = bank * 0x4000, (bank + 1) * 0x4000
         where = 'ROM0[$0000]' if bank == 0 else f'ROMX[$4000], BANK[${bank:02x}]'
         out.append(f'\nSECTION "Bank {bank:02x}", {where}\n')
-        o = start
+        o, scope = start, None
         while o < end:
             if o in self.labels:
                 n = self.labels[o]
-                if not n.startswith('_'):
+                if o in self.scope:
+                    n = n[n.index('.'):]
+                else:
+                    scope = n
                     out.append('')
                 note = self.notes.get(o)
                 if note:
@@ -193,7 +267,7 @@ class Generator:
                 for k in range(1, i.len):
                     if o + k in self.labels:
                         sys.exit('label inside an instruction at %02x:%04x' % loc(o))
-                out.append('\t' + self.code_line(o, i))
+                out.append('\t' + self.code_line(o, i).replace(f' {scope}.', ' .'))
                 o += i.len
             elif o in self.words:
                 out.append(f'\tdw {self.labels[self.words[o]]}')
@@ -221,7 +295,7 @@ class Generator:
         for a, n in sorted(IO.items()):
             out.append(f'DEF {n} EQU $ff{a:02x}')
         out += ['DEF rROMB0 EQU $2000', 'DEF rROMB1 EQU $3000', '']
-        for a, n in sorted(self.ram.items()):
+        for a, n in sorted(set(self.ram.items()) | {(a, n) for (_, a), n in self.banked.items() if ' ' not in n}):
             note = self.notes.get('%04x' % a)
             out.append(f'DEF {n} EQU ${a:04x}' + (f' ; {note}' if note else ''))
         for b in range(len(self.rom) // 0x4000):

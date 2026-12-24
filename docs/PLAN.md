@@ -14,7 +14,8 @@ into the same bytes. It stays as it is in `decomp/`, for history. The C and the 
 - [x] The manual's names for weapons, items and levels
 - [x] Main loop, player, objects, level scripts, bosses, screens
 - [x] The last 6 routines; the data: sprites, maps, songs, palettes (`game/rom.h` has them for the C)
-- [ ] The 729 jump targets inside routines that are still numbers
+- [x] The 729 jump targets inside routines: local labels named after what jumps to them (`.loop`, `.next`, `.done`)
+- [x] The rest of the variables: arrays with their size, and the bosses' own, which share the same bytes
 
 ## 3. The game as C
 Each routine runs beside the original from the same states, and all of memory is compared (`tools/compare.py`).

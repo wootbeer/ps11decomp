@@ -33,7 +33,8 @@ your ROM, builds `build/ps11.gbc` from it, and checks that it is the same as the
 `PATH`, set `RGBDS_DIR` to its folder.
 
 What the assembly is made from:
-- `decomp/symbols.txt`: names of routines and variables
+- `decomp/symbols.txt`: names of routines and variables. `BANK:ADDRESS NAME` or `ADDRESS NAME[SIZE]`; a variable with a bank
+  has that name only in the bank's code. Labels inside routines get their names from `tools/gen_asm.py`
 - `decomp/tables.txt`: tables of pointers to code
 - `decomp/entries.txt`: code that can't be found by following jumps
 
