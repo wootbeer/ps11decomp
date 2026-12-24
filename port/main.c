@@ -345,7 +345,7 @@ int main(int argc, char **argv)
     SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
 
     u8 *rom = rom_path ? LoadRom(rom_path) : FindRom();
-    if (!rom && test.frames) { SDL_Log("no ROM"); Quit(1); }
+    if (!rom && test.frames) { SDL_Log("no ROM"); Quit(2); }
     mem.rom = rom ? rom : AskForRom();
 
     if (!test.frames && SDL_InitSubSystem(SDL_INIT_AUDIO)) {

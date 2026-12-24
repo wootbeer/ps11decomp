@@ -18,6 +18,10 @@ jobs:
           cmake -S . -B build/port -DCMAKE_BUILD_TYPE=Release -DPS11_STATIC_SDL3=ON
           cmake --build build/port -j4
           strip build/port/ProjectS11
+      - name: It starts (and finds no ROM)
+        run: |
+          code=0; SDL_VIDEODRIVER=offscreen SDL_RENDER_DRIVER=software build/port/ProjectS11 --test-frames 5 || code=$?
+          [ $code = 2 ]
       - name: Needs glibc 2.31 or older
         run: |
           v=$(objdump -T build/port/ProjectS11 | grep -o 'GLIBC_[0-9.]*' | sort -V | tail -1)
@@ -38,7 +42,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: MinGW-w64
-        run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64
       - name: Build (SDL3 and the C run-time built in)
         run: |
           cmake -S . -B build/port -DCMAKE_BUILD_TYPE=Release -DPS11_STATIC_SDL3=ON -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64.cmake
@@ -60,6 +64,11 @@ jobs:
         run: |
           cmake -S . -B build/port -A x64 -DPS11_STATIC_SDL3=ON
           cmake --build build/port --config Release -j 4
+      - name: It starts (and finds no ROM)
+        shell: bash
+        run: |
+          code=0; SDL_RENDER_DRIVER=software build/port/Release/ProjectS11.exe --test-frames 5 || code=$?
+          [ $code = 2 ]
 
   android:
     runs-on: ubuntu-latest

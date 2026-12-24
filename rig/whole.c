@@ -242,5 +242,7 @@ bool whole_report(void)
 {
     printf("%lu frames in step, %lu different; %lu slow ones; %lu pictures different (%lu pixels); %lu starts\n", frames, bad_frames,
            late, bad_pictures, bad_pixels, starts);
+    enum { PIXELS_A_FRAME = 30 }; /* docs/NOTES.md says what the few are; a wrong effect makes hundreds */
+    if (bad_pixels > frames * PIXELS_A_FRAME) { printf("the pictures are too different\n"); return false; }
     return !bad_frames && frames;
 }
