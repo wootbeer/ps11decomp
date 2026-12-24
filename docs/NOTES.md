@@ -115,6 +115,12 @@ original hides those; `moreSprites` has them all, so there is no flicker in this
 - The bosses' maps are whole, 256 pixels wide, and are shown as they are.
 - The bomb's blast is on the other map, beside the status bar, cut off where the field ends. The rest of it comes from
   its picture in the ROM (`BlastTile`).
+- Screens without a level: `FillSides` in `port/picture.c` repeats the background if it is the same at both ends.
+
+## Tall picture (port)
+Also only the port's: `MakeTall` cuts the status bar (40 x 144) up and lays the parts under the field, 120 x 188 in all.
+The places are the bar's tiles as `DrawStatusBar` in `game/ship.c` puts them. A turned picture is drawn upright to a
+texture first (`StartScreen`, `ShowScreen`); touch and mouse go through `ScreenPoint`.
 
 ## Bugs of the original, kept in the C
 The port can fix the first three (`fixes` in `game/objects.h`); all are off by default.

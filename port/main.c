@@ -52,13 +52,25 @@ void ApplySettings(void)
         SDL_SetWindowFullscreen(window, full);
     }
     if (audio) SDL_SetAudioStreamGain(audio, settings.volume * settings.volume / 100.0f);
-    static int wide;
-    if (wide != settings.wide) { /* a window gets as wide as it needs, at the same height */
-        int w, h, new_w;
-        wide = settings.wide;
+    static int was_w = SCREEN_W, was_h = SCREEN_H;
+    int shape_w, shape_h;
+    PictureShape(&shape_w, &shape_h);
+    if (!full && (was_w != shape_w || was_h != shape_h)) { /* the window gets the picture's shape, about as large */
+        int w, h, long_side;
+        SDL_Rect area = {0, 0, 1 << 14, 1 << 14};
         SDL_GetWindowSize(window, &w, &h);
-        new_w = h * (wide ? WIDE_W : SCREEN_W) / SCREEN_H;
-        if (!full && (wide ? w < new_w : w > new_w)) SDL_SetWindowSize(window, new_w, h);
+        SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(window), &area);
+        was_w = shape_w;
+        was_h = shape_h;
+        if (shape_w > shape_h) {
+            h = SDL_min(SDL_min(w, h), area.w * shape_h / shape_w);
+            w = h * shape_w / shape_h;
+        } else {
+            long_side = SDL_min(SDL_max(w, h), area.h * 9 / 10);
+            w = long_side * shape_w / shape_h;
+            h = long_side;
+        }
+        SDL_SetWindowSize(window, w, h);
     }
     moreSprites.on = settings.all_sprites || settings.wide; /* the 40 don't have those at the sides */
     fixes = (struct Fixes){.items = settings.fix_items, .shipHits = settings.fix_ship_hits, .bomb = settings.fix_bomb};
@@ -121,6 +133,7 @@ void RestartGame(void) { longjmp(start, START_OVER); }
 
 static void ShowPicture(void)
 {
+    StartScreen();
     MakePicture();
     if (test.pictures && test.frame % 60 == 0) {
         char name[512];
@@ -129,7 +142,7 @@ static void ShowPicture(void)
     }
     DrawPicture();
     DrawTouch(renderer);
-    SDL_RenderPresent(renderer);
+    ShowScreen();
 }
 
 /* A little more or less than a frame's samples, so that what waits to be played stays the same
@@ -342,6 +355,7 @@ static u8 *AskForRom(void)
             SDL_free(chosen);
             chosen = NULL;
         }
+        StartScreen();
         SDL_SetRenderDrawColor(renderer, 16, 20, 32, 255);
         SDL_RenderClear(renderer);
         SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
@@ -353,7 +367,7 @@ static u8 *AskForRom(void)
         Text(90, RomFolder());
         SDL_SetRenderDrawColor(renderer, 255, 120, 120, 255);
         if (problem) Text(130, problem);
-        SDL_RenderPresent(renderer);
+        ShowScreen();
         SDL_Delay(16);
     }
 }
@@ -406,7 +420,7 @@ int main(int argc, char **argv)
     if (!SDL_CreateWindowAndRenderer("Project S-11", SCREEN_W * scale, SCREEN_H * scale,
                                      SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | (settings.full_screen ? SDL_WINDOW_FULLSCREEN : 0),
                                      &window, &renderer)) Fail("the window");
-    SDL_SetWindowMinimumSize(window, SCREEN_W, SCREEN_H);
+    SDL_SetWindowMinimumSize(window, SCREEN_H, SCREEN_H);
     if (settings.full_screen) SDL_HideCursor();
     if (!OpenPicture(window, renderer)) Fail("the picture");
 

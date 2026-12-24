@@ -18,7 +18,7 @@ static int result, chosen_level;
 static bool done;
 static const char *message;
 static int waiting_for = -1;    /* the action that gets a new button */
-static float scale, left, top;
+static float scale, left, top, screen_w, screen_h;
 
 static void Letters(float x, float y, const char *text, Uint32 color)
 {
@@ -148,13 +148,17 @@ static void Levels(void)
 static void Picture(void)
 {
     static const char *const scales[] = {"Whole pixels", "As large as it fits"};
+    static const char *const turns[] = {"Off", "Left", "Right"};
     static const char *const filters[] = {"None", "LCD grid", "Scanlines", "Smooth"};
     static const char *const colors[] = {"Plain", "Game Boy Color screen"};
     static const char *const sprites[] = {"As the original", "All, no flicker"};
 #ifndef SDL_PLATFORM_ANDROID
     OnOff("Full screen", &settings.full_screen);
 #endif
-    OnOff("Widescreen in levels", &settings.wide);
+    OnOff("Widescreen", &settings.wide);
+    OnOff("Tall picture on upright screens", &settings.tall);
+    Choice("Turn the picture", &settings.turn, 3, turns);
+    if (settings.turn) OnOff("Turn the gamepad too", &settings.turn_pad);
     Choice("Size", &settings.scale, 2, scales);
     Choice("Filter", &settings.filter, 4, filters);
     Choice("Colors", &settings.lcd_colors, 2, colors);
@@ -259,7 +263,10 @@ static void Draw(void)
         {Play, "PLAY"}, {Fixes, "FIXES"}, {Buttons, "BUTTONS"}
     };
     int w, h;
+    StartScreen();
     SDL_GetCurrentRenderOutputSize(renderer, &w, &h);
+    screen_w = w;
+    screen_h = h;
     scale = SDL_min((float)w / (WIDTH * LETTER), (float)h / (HEIGHT * LETTER));
     scale = scale >= 1 ? SDL_floorf(scale) : scale;
     left = SDL_floorf((w - WIDTH * LETTER * scale) / 2);
@@ -288,7 +295,7 @@ static void Draw(void)
     drawing = false;
     if (message) Letters(2 * LETTER, (HEIGHT - 1.3f) * LETTER, message, 0xffaa28);
     SDL_SetRenderScale(renderer, 1, 1);
-    SDL_RenderPresent(renderer);
+    ShowScreen();
 }
 
 static void Act(void)
@@ -310,8 +317,12 @@ static void Move(int by)
     message = NULL;
 }
 
+/* x, y: 0 to 1 */
 static void Pointer(float x, float y)
 {
+    ScreenPoint(&x, &y);
+    x *= screen_w;
+    y *= screen_h;
     int row = (int)SDL_floorf(((y - top) / scale - 3 * LETTER + 2) / ROW);
     if (x < left || x > left + WIDTH * LETTER * scale) return;
     if (row < 0 || row >= rows || (page == Saves && row == rows - 2)) return;
@@ -342,6 +353,16 @@ static void Key(const SDL_KeyboardEvent *k)
     }
 }
 
+static void PadDirection(unsigned key)
+{
+    switch (TurnedKeys(key)) {
+    case KEY_UP: Move(-1); break;
+    case KEY_DOWN: Move(1); break;
+    case KEY_LEFT: turn = -1; break;
+    case KEY_RIGHT: turn = 1; break;
+    }
+}
+
 static void PadButton(int button)
 {
     if (waiting_for >= 0) {
@@ -349,10 +370,10 @@ static void PadButton(int button)
         return;
     }
     switch (button) {
-    case SDL_GAMEPAD_BUTTON_DPAD_UP: Move(-1); break;
-    case SDL_GAMEPAD_BUTTON_DPAD_DOWN: Move(1); break;
-    case SDL_GAMEPAD_BUTTON_DPAD_LEFT: turn = -1; break;
-    case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: turn = 1; break;
+    case SDL_GAMEPAD_BUTTON_DPAD_UP: PadDirection(KEY_UP); break;
+    case SDL_GAMEPAD_BUTTON_DPAD_DOWN: PadDirection(KEY_DOWN); break;
+    case SDL_GAMEPAD_BUTTON_DPAD_LEFT: PadDirection(KEY_LEFT); break;
+    case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: PadDirection(KEY_RIGHT); break;
     case SDL_GAMEPAD_BUTTON_SOUTH: case SDL_GAMEPAD_BUTTON_START: pressed = true; break;
     case SDL_GAMEPAD_BUTTON_EAST: case SDL_GAMEPAD_BUTTON_BACK: case SDL_GAMEPAD_BUTTON_RIGHT_STICK: back = true; break;
     default: break;
@@ -372,8 +393,8 @@ static void Axis(const SDL_GamepadAxisEvent *a)
     if (a->axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || a->axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) {
         if (waiting_for >= 0) Bind(0, a->axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER ? PAD_LEFT_TRIGGER : PAD_RIGHT_TRIGGER);
     } else if (waiting_for < 0) {
-        if (a->axis == SDL_GAMEPAD_AXIS_LEFTY) Move(now);
-        if (a->axis == SDL_GAMEPAD_AXIS_LEFTX) turn = now;
+        if (a->axis == SDL_GAMEPAD_AXIS_LEFTY) PadDirection(now < 0 ? KEY_UP : KEY_DOWN);
+        if (a->axis == SDL_GAMEPAD_AXIS_LEFTX) PadDirection(now < 0 ? KEY_LEFT : KEY_RIGHT);
     }
 }
 
@@ -401,16 +422,14 @@ int RunMenu(SDL_Window *window, SDL_Renderer *r, int *level)
             case SDL_EVENT_GAMEPAD_AXIS_MOTION: Axis(&e.gaxis); break;
             case SDL_EVENT_GAMEPAD_ADDED: case SDL_EVENT_GAMEPAD_REMOVED: InputEvent(&e); break;
             case SDL_EVENT_MOUSE_BUTTON_UP: {
-                float density = SDL_GetWindowPixelDensity(window);
-                if (waiting_for < 0) Pointer(e.button.x * density, e.button.y * density);
-                break;
-            }
-            case SDL_EVENT_FINGER_UP: {
                 int w, h;
-                SDL_GetCurrentRenderOutputSize(renderer, &w, &h);
-                if (waiting_for < 0) Pointer(e.tfinger.x * w, e.tfinger.y * h);
+                SDL_GetWindowSize(window, &w, &h);
+                if (waiting_for < 0) Pointer(e.button.x / w, e.button.y / h);
                 break;
             }
+            case SDL_EVENT_FINGER_UP:
+                if (waiting_for < 0) Pointer(e.tfinger.x, e.tfinger.y);
+                break;
             }
             if (turn || pressed || back) Act();
         }

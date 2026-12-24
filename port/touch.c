@@ -37,6 +37,9 @@ static void Layout(float w, float h)
     stick_y = h - (w > h ? 1.9f : 3.2f) * unit;
 }
 
+bool TouchShown(void) { return shown; }
+float TouchHeight(void) { return 4.4f * unit; }
+
 static bool Offered(const Button *b)
 {
     return (b->key != ACTION_REWIND || settings.rewind) && (b->key != ACTION_FAST || settings.fast_forward);
@@ -67,7 +70,10 @@ void TouchEvent(const SDL_Event *e)
     }
     if (e->type < SDL_EVENT_FINGER_DOWN || e->type > SDL_EVENT_FINGER_CANCELED) return;
     int i;
-    float x = e->tfinger.x * width, y = e->tfinger.y * height;
+    float x = e->tfinger.x, y = e->tfinger.y;
+    ScreenPoint(&x, &y);
+    x *= width;
+    y *= height;
     for (i = 0; i < FINGERS && !(fingers[i].down && fingers[i].id == e->tfinger.fingerID); i++) {}
     if (e->type == SDL_EVENT_FINGER_UP || e->type == SDL_EVENT_FINGER_CANCELED) {
         if (i < FINGERS) fingers[i].down = false;

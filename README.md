@@ -47,8 +47,11 @@ In the menu, which stops the game. Without them the game plays exactly as the or
 - **Save and load**: four places, at any moment in a level. The game also keeps where you were when you quit
 - **Rewind** and **fast forward**, held down. Turn them on under Play first
 - **Choose a level**, with 3 to 5 ships in reserve
-- **Widescreen** in levels, up to 16:9: more ground and what flies there on both sides of the field. The game is the same:
+- **Widescreen**, up to 16:9. In levels: more ground and what flies there on both sides of the field. The game is the same:
   the ship stays in the field, but you see what comes from the sides sooner
+- **Tall picture** for a phone held upright or a monitor on its side (tate): the field takes the whole width, with the
+  status bar under it and the touch buttons below. **Turn the picture** left or right if the system doesn't do it, and
+  the gamepad with it if it is part of the screen, as on a Steam Deck
 - **Picture**: whole pixels or as large as it fits; LCD grid, scanlines or smooth; the colors of the Game Boy Color's
   own screen; all sprites at once, without the flicker
 - **Play**: rapid fire, endless ships, armor or bombs, gamepad rumble

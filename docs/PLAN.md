@@ -13,8 +13,8 @@ into the same bytes. It stays as it is in `decomp/`, for history. The C and the 
 ## 2. Names
 - [x] The manual's names for weapons, items and levels
 - [x] Main loop, player, objects, level scripts, bosses, screens
-- [ ] The 6 routines and the jump targets that are still numbers
-- [ ] The data: sprites, maps, songs, palettes
+- [x] The last 6 routines; the data: sprites, maps, songs, palettes (`game/rom.h` has them for the C)
+- [ ] The 729 jump targets inside routines that are still numbers
 
 ## 3. The game as C
 Each routine runs beside the original from the same states, and all of memory is compared (`tools/compare.py`).
@@ -45,4 +45,5 @@ SDL3, CMake; Windows, Linux, Steam Deck, Android. The original's look and play b
 - [x] Level select, endless ships, armor and bombs, best score
 - [x] Fixes of the original's bugs, a switch for each (`rig/fixes.c` tests them)
 - [x] Widescreen in levels: 48 more pixels on each side, with the objects that the original hides there
-- [ ] Something at the sides of the title, story and briefing screens, which stay 160 pixels wide
+- [x] The title and the first logo go on at the sides in widescreen; the other screens are black there anyway
+- [x] A tall picture for upright screens, with the status bar under the field, and turned pictures (tate)

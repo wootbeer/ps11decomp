@@ -64,6 +64,18 @@ static bool PadDown(SDL_Gamepad *pad, int button)
     return SDL_GetGamepadButton(pad, button);
 }
 
+/* For a gamepad that is turned with the screen, as one that is part of it. */
+unsigned TurnedKeys(unsigned keys)
+{
+    if (!settings.turn_pad) return keys;
+    static const unsigned from[] = {KEY_RIGHT, KEY_UP, KEY_LEFT, KEY_DOWN}; /* counterclockwise */
+    int by = settings.turn == TURN_RIGHT ? 1 : settings.turn == TURN_LEFT ? 3 : 0;
+    unsigned result = keys & ~(unsigned)(KEY_RIGHT | KEY_UP | KEY_LEFT | KEY_DOWN);
+    for (int i = 0; i < 4; i++)
+        if (keys & from[i]) result |= from[(i + by) & 3];
+    return result;
+}
+
 static unsigned PadActions(void)
 {
     enum { DEAD = 12000 };
@@ -83,7 +95,7 @@ static unsigned PadActions(void)
         if (y < -DEAD) result |= KEY_UP;
     }
     SDL_free(ids);
-    return result;
+    return TurnedKeys(result);
 }
 
 unsigned ActionsDown(void) { return KeyboardActions() | PadActions() | TouchActions(); }

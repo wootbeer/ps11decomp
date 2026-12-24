@@ -16,10 +16,11 @@ const char *PortFolder(void);       /* where settings and saved games go */
 
 /* ---- settings.c ---- */
 enum { SCALE_WHOLE, SCALE_FIT };
+enum { TURN_NONE, TURN_LEFT, TURN_RIGHT };
 enum { FILTER_NONE, FILTER_GRID, FILTER_SCANLINES, FILTER_SMOOTH };
 /* Everything that isn't as in the original is off (0) by default. */
 extern struct Settings {
-    int full_screen, scale, filter, lcd_colors, all_sprites, wide;
+    int full_screen, scale, filter, lcd_colors, all_sprites, wide, tall, turn, turn_pad;
     int volume, rumble;
     int rapid_fire, endless_lives, endless_armor, endless_bombs;
     int fix_items, fix_ship_hits, fix_bomb;
@@ -43,6 +44,7 @@ void DefaultBindings(void);
 const char *PadButtonName(int button);
 void InputEvent(const SDL_Event *e);    /* gamepads that come and go, touch */
 unsigned ActionsDown(void);
+unsigned TurnedKeys(unsigned keys);     /* a gamepad's, if it is turned with the picture */
 void Rumble(float strength, int ms);
 
 /* ---- touch.c ---- */
@@ -50,8 +52,15 @@ void TouchEvent(const SDL_Event *e);
 unsigned TouchActions(void);
 void DrawTouch(SDL_Renderer *renderer);
 void ReleaseTouch(void);
+bool TouchShown(void);
+float TouchHeight(void);                /* how much of an upright screen the buttons are on */
 
 /* ---- picture.c ---- */
+/* All drawing is between these two, on a screen that is turned if the player wants it to be. */
+void StartScreen(void);
+void ShowScreen(void);
+void ScreenPoint(float *x, float *y);   /* from the window to the turned screen, both 0 to 1 */
+void PictureShape(int *w, int *h);      /* of the window that shows it best */
 bool OpenPicture(SDL_Window *window, SDL_Renderer *renderer);
 void TakeSprites(void);                 /* with each copy to mem.oam */
 void MakePicture(void);                 /* from the game's hardware as it is now */
