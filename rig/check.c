@@ -13,6 +13,7 @@
  */
 #include "check.h"
 #include "../game/level.h"
+#include "../port/hw.h"
 #include <Core/gb.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -89,6 +90,17 @@ CALL(SetStatForFrame, SetStatForFrame())
 CALL(SpawnMiniBoss, SpawnMiniBoss())
 CALL(UpdateMiniBoss, UpdateMiniBoss())
 CALL(StartLevel, StartLevel())
+CALL(ShowSunsoftLogo, ShowSunsoftLogo())
+CALL(ShowParagonLogo, ShowParagonLogo())
+CALL(BriefingScreen, BriefingScreen())
+CALL(ContinueScreen, ContinueScreen())
+CALL(TitleScreen, TitleScreen())
+CALL(PasswordScreen, PasswordScreen())
+CALL(LoadStoryPicture, LoadStoryPicture())
+CALL(ShowStoryPage, ShowStoryPage())
+CALL(WaitStoryKey, WaitStoryKey())
+CALL(CloseStory, CloseStory())
+static void Run_DrawMenu(const Regs *r) { (void)r; DrawMenu(reg_a); }
 /* What the level ended with is in A. */
 static int c_result;
 static void Run_PlayLevelFrame(const Regs *r) { (void)r; c_result = PlayLevelFrame(); }
@@ -104,11 +116,13 @@ typedef struct Routine {
 #define R(bank, addr, name) {bank, addr, #name, Run_##name, 0, 0}
 #define O(addr) {2, addr, NULL, Run_Object, 0, 0}
 #define S(bank, addr) {bank, addr, "(state)", Run_State, 0, 0}
+#define L(addr) {0, addr, "(line effect)", Run_Line, 0, 0}
 #define M(addr) {9, addr, "(mini boss step)", Run_Step, 0, 0}
 /* These find out what they are from the address. */
 static void Run_Object(const Regs *r) { (void)r; }
 static void Run_State(const Regs *r) { (void)r; }
 static void Run_Step(const Regs *r) { (void)r; }
+static void Run_Line(const Regs *r) { (void)r; }
 static Routine routines[] = {
     R(0, 0x0063, SpawnExplosion), R(0, 0x1110, SpawnEnemy),
     R(1, 0x500a, ResetShip), R(1, 0x5041, NewGame), R(1, 0x532a, DrawBombGfx), R(1, 0x5366, BombFlash),
@@ -128,6 +142,11 @@ static Routine routines[] = {
     R(4, 0x4a68, FadeIn), R(4, 0x4a70, FadeOut), R(4, 0x4ac7, FadeToWhite), R(4, 0x4bca, DrawSprites),
     R(4, 0x4cf1, SetStatForFrame), R(0x18, 0x6931, UpdateWarp),
     R(9, 0x4f65, SpawnMiniBoss), R(9, 0x505e, UpdateMiniBoss),
+    R(0, 0x0c88, ShowSunsoftLogo), R(0, 0x105d, ShowParagonLogo), R(6, 0x5e08, TitleScreen), R(6, 0x60ee, DrawMenu),
+    R(6, 0x61d2, PasswordScreen), R(0x0e, 0x5342, BriefingScreen), R(2, 0x7e60, ContinueScreen),
+    R(0x1a, 0x63f2, LoadStoryPicture), R(0x1a, 0x651a, ShowStoryPage), R(0x1a, 0x6558, CloseStory), R(0x1a, 0x6566, WaitStoryKey),
+    L(0x1320), L(0x1338), L(0x1354), L(0x136d), L(0x1389), L(0x13a2), L(0x13bb), L(0x13d7), L(0x13f0), L(0x140b),
+    L(0x15c9), L(0x15d6), L(0x15ee),
     M(0x5032), M(0x503f), M(0x48a4), M(0x48b7), M(0x48d6), M(0x491e), M(0x49c3), M(0x49ec), M(0x4a21), M(0x4a87),
     M(0x4b63), M(0x4b8c), M(0x4bc1), M(0x4c35), M(0x4ccc), M(0x4cd6), M(0x4d26), M(0x4d70), M(0x4d75), M(0x4dd4),
     M(0x4dea), M(0x4e3a), M(0x4e84), M(0x4e89),
@@ -155,13 +174,14 @@ enum { ROUTINES = sizeof routines / sizeof *routines, OBJECT_DONE = 0x44e5, EXPL
 /* ---- The hardware registers ---- */
 
 typedef struct { uint8_t reg, value; } Io;
-enum { LOG = 65536 };
+enum { LOG = 1 << 20 };
 static Io reads[LOG], writes[LOG], c_writes[LOG];
 static unsigned read_count, write_count, c_read_at, c_read_end, c_write_count;
 static bool c_read_failed;
 
 uint8_t ReadIo(uint8_t reg)
 {
+    if (whole_on) return whole_read(reg);
     for (; c_read_at < c_read_end; c_read_at++)
         if (reads[c_read_at].reg == reg) return reads[c_read_at++].value;
     c_read_failed = true;
@@ -170,6 +190,7 @@ uint8_t ReadIo(uint8_t reg)
 
 void WriteIo(uint8_t reg, uint8_t value)
 {
+    if (whole_on) { HwWrite(reg, value); return; }
     if (c_write_count < LOG) c_writes[c_write_count++] = (Io){reg, value};
 }
 
@@ -180,7 +201,7 @@ void check_read(uint16_t a, uint8_t v)
 
 void check_write(uint16_t a, uint8_t v)
 {
-    if (a < 0xff00 || a >= 0xff80 || a == 0xff70 || a == 0xff4f) return; /* these pick a bank */
+    if (a < 0xff00 || a >= 0xff80 || a == 0xff70 || a == 0xff4f || a == 0xff0f) return; /* banks, interrupts */
     if (a >= 0xff51 && a <= 0xff55) return; /* the hardware copies: compared by what they leave */
     /* SameBoy tells of these twice: LCDC, STAT. */
     if ((a == 0xff40 || a == 0xff41) && write_count && writes[write_count - 1].reg == (a & 0xff)) write_count--;
@@ -189,26 +210,42 @@ void check_write(uint16_t a, uint8_t v)
 
 /* ---- The next frame ---- */
 
-/* What the VBlank interrupt does in a level. */
-void WaitVBlank(void)
+/* What the VBlank interrupt does. */
+void WaitFrame(void)
 {
-    UpdateSound();
+    if (whole_on) { whole_wait(); return; }
     HIGH8(0xff90) = 1;
     hFrame++;
     memcpy(mem.oam, wOamA, sizeof mem.oam);
+}
+
+void RestartGame(void)
+{
+    if (whole_on) whole_restart();
+    printf("the C started over\n");
+    exit(1);
+}
+
+static uint8_t rom_bank(uint16_t a)
+{
+    uint16_t bank = 0;
+    if (a >= 0x4000) GB_get_direct_access(gb, GB_DIRECT_ACCESS_ROM, NULL, &bank);
+    return bank & 0x1f;
 }
 
 /* The original waits with interrupts off: once VBlank is due, its handler's work is done here. */
 static bool waiting;
 static void watch_wait(uint16_t addr)
 {
-    enum { HALT = 0x1459, LOOK = 0x145c, VBLANK_JUMP = 0xff9b - 0xff80, VBLANK_END = 0x21a1 };
-    if (addr == HALT) {
+    enum { HALT = 0x1459, LOOK = 0x145b, BRIEFING_1 = 0x53fb, BRIEFING_2 = 0x5436, VBLANK_JUMP = 0xff9b - 0xff80, VBLANK_END = 0x21a1 };
+    /* The mission's number has loops of its own, without a halt. */
+    bool briefing = (addr == BRIEFING_1 || addr == BRIEFING_2) && rom_bank(addr) == 0x0e;
+    if (addr == HALT || (briefing && !waiting)) {
         gb->io_registers[GB_IO_IF] &= ~7;
         waiting = true;
         if (!(gb->io_registers[GB_IO_LCDC] & 0x80)) gb->io_registers[GB_IO_IF] |= 1; /* none comes with the screen off */
     }
-    if (addr == LOOK - 1 && waiting && gb->io_registers[GB_IO_IF] & 1) {
+    if ((addr == LOOK || briefing) && waiting && gb->io_registers[GB_IO_IF] & 1) {
         gb->io_registers[GB_IO_IF] &= ~1;
         waiting = false;
         if ((hram[VBLANK_JUMP + 1] | hram[VBLANK_JUMP + 2] << 8) != VBLANK_END) {
@@ -264,12 +301,6 @@ void check_start(uint8_t *cov)
     on = true;
 }
 
-static uint8_t rom_bank(uint16_t a)
-{
-    uint16_t bank = 0;
-    if (a >= 0x4000) GB_get_direct_access(gb, GB_DIRECT_ACCESS_ROM, NULL, &bank);
-    return bank & 0x1f;
-}
 
 static void differences(const char *what, unsigned base, const uint8_t *was, const uint8_t *c,
                        const uint8_t *asm_, unsigned n)
@@ -308,6 +339,9 @@ static void finish(Call *k, bool carry, uint8_t a, bool returned)
     c_result = -1;
     if (t->run == Run_State) {
         if (!RunState(STATE(t->bank, t->addr))) c_read_failed = true;
+    } else if (t->run == Run_Line) {
+        hStatJump = t->addr;
+        LineInterrupt();
     } else if (t->run == Run_Step) {
         if (!RunMiniBossStep(t->addr)) c_read_failed = true;
     } else if (!is_object(t)) {
@@ -379,7 +413,7 @@ void check_exec(uint16_t addr, uint8_t op)
         if (!depth) {
             for (int i = 0; i < poke_count; i++) GB_write_memory(gb, pokes[i].addr, pokes[i].value);
             poke_count = 0;
-            gb->ime = ime;
+            gb->ime = ime || k->routine->run == Run_Line; /* those are interrupts: they end with them on */
             ended = true;
             read_count = write_count = 0;
         }
@@ -682,6 +716,8 @@ static void random_level_call(uint8_t *bank, uint16_t *addr)
 {
     static const struct { uint8_t bank; uint16_t addr; } others[] = {
         {1, 0x5072}, {1, 0x5c18}, {1, 0x5c2e}, {4, 0x4bca}, {4, 0x4bca}, {4, 0x4bca}, {4, 0x4cf1}, {0x18, 0x6931},
+        {0, 0x1320}, {0, 0x1338}, {0, 0x1354}, {0, 0x136d}, {0, 0x1389}, {0, 0x13a2}, {0, 0x13bb}, {0, 0x13d7}, {0, 0x13f0},
+        {0, 0x140b}, {0, 0x15c9}, {0, 0x15d6}, {0, 0x15ee}, {0x1a, 0x651a}, {6, 0x60ee},
         {1, 0x5cdf}, {1, 0x5cf2}, {1, 0x5cf2}, {1, 0x5e3b}, {1, 0x5e6c}, {1, 0x5e6c}, {1, 0x5f66}, {1, 0x4f44}, {0x1e, 0x4bf7}
     };
     unsigned pick = rnd(8);
@@ -706,6 +742,9 @@ static void random_level_call(uint8_t *bank, uint16_t *addr)
         *bank = others[i].bank;
         *addr = others[i].addr;
         for (int j = 0; j < 8; j++) RAM8(0xc51f + j) = rnd(256);
+        wStoryPage = rnd(12); wLevel = rnd(8); wBriefingLine = rnd(0x90); wSongChoice = rnd(18);
+        wWarpLinePtr = 0x4000 + rnd(0x1480) * 2;
+        if (*addr >= 0x1320 && *addr < 0x1600) hStatJump = *addr;
         if (*addr == 0x5cf2) { RAM8(0xc51f) = rnd(5) == 0; RAM8(0xc520) = rnd(12); }
         if (*addr == 0x5e6c) { RAM8(0xc51f) = rnd(3) ? rnd(0x2b) * 4 - 1 : rnd(0xa9); }
     }
@@ -747,7 +786,7 @@ int check_fuzz(unsigned count, unsigned seed)
         if (level_addr) {
             bank = level_bank;
             addr = level_addr;
-            gb->af = (addr == 0x4f44 ? rnd(8) : rnd(12)) << 8;
+            gb->af = (addr == 0x4f44 ? rnd(8) : addr == 0x60ee ? rnd(7) : rnd(12)) << 8;
         }
         GB_write_memory(gb, 0x2000, bank ? bank : 1);
         hram[0x13] = bank ? bank : 1;

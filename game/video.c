@@ -1,6 +1,14 @@
 #include "level.h"
 #include <string.h>
 
+void WaitVBlank(void)
+{
+    enum { ALL_BUTTONS = 0xf0 };
+    UpdateSound();
+    if ((hKeys & ALL_BUTTONS) == ALL_BUTTONS) RestartGame();
+    WaitFrame();
+}
+
 u8 *Vram(u8 bank, u16 addr) { return &mem.vram[bank][addr - 0x8000]; }
 
 /* The original has the hardware copy these. */
@@ -84,17 +92,14 @@ void FadeToWhite(void) { Fade(31, -1, -1, true); }
 /* What the lines of the screen do this frame: nothing, or the volcano's heat. */
 void SetStatForFrame(void)
 {
-    enum { STAT_NOTHING = 0x1423, HEAT_HAZE_1 = 0x1338 };
+    enum { STAT_NOTHING = 0x1423 };
     if (wHeatHaze != 1) {
         hStatJump = STAT_NOTHING;
         return;
     }
     WriteIo(IO_LYC, 0);
     hHazeScrollY = wScrollY;
-    WriteIo(IO_SCY, hHazeScrollY);
-    WriteIo(IO_SCX, 0);
-    hStatJump = HEAT_HAZE_1;
-    WriteIo(IO_LYC, ReadIo(IO_LYC) + 2);
+    HeatHaze(0);
 }
 
 /* ---- Sprites ---- */

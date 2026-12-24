@@ -59,6 +59,28 @@ void FadeToWhite(void);
 void DrawSprites(void);
 void SetStatForFrame(void);
 
+/* lines.c */
+void LineInterrupt(void);
+void HeatHaze(int step);
+
+/* screens.c, menus.c, story.c, main.c */
+void ShowSunsoftLogo(void);
+void ShowParagonLogo(void);
+void BriefingScreen(void);
+void ContinueScreen(void);
+void CreditsScreen(void);
+void TitleScreen(void);
+void DrawMenu(u8 menu);
+void PasswordScreen(void);
+void LoadStoryPicture(void);
+void ShowStoryPage(void);
+void WaitStoryKey(void);
+void CloseStory(void);
+void ClearMemory(u8 a, u8 d, u8 e);
+void Main(void);
+#define PASSWORDS Rom(0, 0x15b9) /* 2 bytes a level */
+void NewGame(void);
+
 /* input.c */
 void ReadKeys(void);
 bool RunPlayerFunc(void); /* true ends the level */

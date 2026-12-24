@@ -23,14 +23,19 @@ typedef struct {
 
 extern GameMemory mem;
 
-/* Runs the sound and waits for the next frame. */
+/* Also from the host: shows the frame, waits for its end, then does what the VBlank interrupt
+ * does: copies the sprites and counts the frame. */
+void WaitFrame(void);
+/* Starts the game over; doesn't come back. */
+void RestartGame(void);
+/* The same with the sound run first, and the four buttons looked at. */
 void WaitVBlank(void);
 /* Hardware registers, by the low byte of their address. */
 u8 ReadIo(u8 reg);
 void WriteIo(u8 reg, u8 value);
 enum {
     IO_JOYP = 0x00, IO_DIV = 0x04, IO_NR10 = 0x10, IO_NR50 = 0x24, IO_NR51 = 0x25, IO_NR52 = 0x26, IO_WAVE = 0x30,
-    IO_LCDC = 0x40, IO_STAT = 0x41, IO_SCY = 0x42, IO_SCX = 0x43, IO_LYC = 0x45, IO_WY = 0x4a, IO_WX = 0x4b,
+    IO_LCDC = 0x40, IO_STAT = 0x41, IO_SCY = 0x42, IO_SCX = 0x43, IO_LY = 0x44, IO_LYC = 0x45, IO_WY = 0x4a, IO_WX = 0x4b,
     IO_BGPI = 0x68, IO_BGPD = 0x69, IO_OBPI = 0x6a, IO_OBPD = 0x6b
 };
 
@@ -128,6 +133,22 @@ static inline u16 RomWord(const u8 *p) { return p[0] | p[1] << 8; }
 
 /* The player */
 #define wStartLives RAM8(0xc1d5)
+/* The screens around the game */
+#define wCreditsTimer RAM8(0xc1eb)
+#define wCreditsScroll RAM8(0xc1ec)
+#define wCreditsLinesLeft RAM8(0xc1ed)
+#define wCreditsTilesPtr RAM16(0xc1ee)
+#define wCreditsAttrsPtr RAM16(0xc1f0)
+#define wCreditsDest RAM16(0xc1f2)
+#define wContinue RAM8(0xc1f4)
+#define wMenuItem RAM8(0xc1f5)
+#define wSongChoice RAM8(0xc1f6)       /* BCD */
+#define wCheatSelect RAM8(0xc1f7)      /* Select and B counted on the title: 3 and 2 with Start show the ending */
+#define wCheatB RAM8(0xc1f8)
+#define wBriefingTimer RAM8(0xc1f9)
+#define wBriefingLine RAM8(0xc1fa)
+#define wStoryPage RAM8(0xc1fb)
+
 #define wScoreHigh RAM8(0xc1d6)        /* BCD */
 #define wScoreLow RAM8(0xc1d7)
 #define wBombs RAM8(0xc1d8)
@@ -154,6 +175,8 @@ static inline u16 RomWord(const u8 *p) { return p[0] | p[1] << 8; }
 #define wBossTiles (&RAM8(0xce00))     /* 32 tiles, copied to video RAM all the time */
 
 /* In RAM bank 1 */
+#define wSfxTable (((Word *)&WRAM1(0xdf82))->v)
+#define wSfxBank (((Word *)&WRAM1(0xdf84))->v)
 #define wPalette (&WRAM1(0xd000))      /* 8 palettes of 4 colors for the map, 8 for sprites */
 #define wSpritePalette (&WRAM1(0xd080))
 #define wFadedPalette (&WRAM1(0xd100))
@@ -186,8 +209,8 @@ enum { WEAPON_LASER, WEAPON_SONIC, WEAPON_MISSILE, WEAPON_SINUS, WEAPON_FALLING_
 
 /* sound.c */
 enum {
-    SFX_LOW_ARMOR = 0x05, SFX_EXTRA_LIFE = 0x0a, SFX_ITEM = 0x0b, SFX_ENEMY_DIES = 0x0f,
-    SFX_SHIP_HIT = 0x15, SFX_SHIP_EXPLODES = 0x17, SFX_BOSS_EXPLODES = 0x18, SFX_BOMB_GOES_OFF = 0x1e, SFX_BOMB_DROPPED = 0x1f
+    SFX_CHOOSE = 0x03, SFX_WRONG = 0x02, SFX_LOW_ARMOR = 0x05, SFX_CURSOR = 0x05, SFX_CHANGE = 0x06, SFX_EXTRA_LIFE = 0x0a, SFX_ITEM = 0x0b, SFX_ENEMY_DIES = 0x0f,
+    SFX_SHIP_HIT = 0x15, SFX_CONTINUE = 0x16, SFX_SHIP_EXPLODES = 0x17, SFX_BOSS_EXPLODES = 0x18, SFX_BOMB_GOES_OFF = 0x1e, SFX_BOMB_DROPPED = 0x1f
 };
 void PlaySfx(u8 sfx);
 void PlaySong(u8 song);

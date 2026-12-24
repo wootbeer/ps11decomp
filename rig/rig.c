@@ -12,6 +12,9 @@
  * "-c COVERED" with either compares the C of game/ with the original as it plays (see check.c), and
  * marks in COVERED, laid out as a trace, the code of the original that was compared.
  *
+ *   rig whole ROM BOOT SCRIPT [-c COVERED]
+ *                                plays with the whole game in C in step with it (see whole.c)
+ *
  *   rig fuzz ROM BOOT SCRIPT CALLS SEED -c COVERED    plays the script, then compares made-up scenes
  *
  * A trace is one byte for each ROM byte: bit 0 an instruction starts here, bit 1 another
@@ -32,7 +35,7 @@ static uint8_t trace[ROM_MAX];
 static uint8_t covered[ROM_MAX];
 static const char *covered_name;
 static size_t rom_size;
-static uint32_t pixels[160 * 144];
+uint32_t pixels[160 * 144];
 static unsigned found; /* instructions seen for the first time */
 static int in_fetch;   /* bytes of the current instruction still to be read */
 static uint16_t fetch_pc;
@@ -62,7 +65,8 @@ static size_t rom_offset(uint16_t a)
 static void on_exec(GB_gameboy_t *g, uint16_t a, uint8_t op)
 {
     (void)g;
-    if (covered_name) check_exec(a, op);
+    if (whole_on) whole_exec(a, covered);
+    else if (covered_name) check_exec(a, op);
     size_t o = rom_offset(a);
     in_fetch = op_len[op] - 1;
     fetch_pc = a;
@@ -75,7 +79,8 @@ static void on_exec(GB_gameboy_t *g, uint16_t a, uint8_t op)
 
 static uint8_t on_read(GB_gameboy_t *g, uint16_t a, uint8_t v)
 {
-    if (covered_name) check_read(a, v);
+    if (whole_on) whole_log_read(a, v);
+    else if (covered_name) check_read(a, v);
     if (a >= 0x8000) return v;
     if (a == (uint16_t)g->pc || a == (uint16_t)(g->pc - 1)) return v; /* a fetch */
     if (a > fetch_pc && a <= fetch_pc + 2) return v;
@@ -116,10 +121,11 @@ static void start(const char *rom, const char *boot)
     }
     GB_get_direct_access(gb, GB_DIRECT_ACCESS_ROM, &rom_size, NULL);
     GB_reset(gb);
+    if (whole_on) whole_start();
     while (!gb->boot_rom_finished) GB_run(gb);
     GB_set_execution_callback(gb, on_exec);
     GB_set_read_memory_callback(gb, on_read);
-    if (covered_name) {
+    if (covered_name && !whole_on) {
         GB_set_write_memory_callback(gb, on_write);
         check_start(covered);
     }
@@ -172,6 +178,8 @@ static unsigned parse_keys(const char *s)
     return k;
 }
 
+static void poke(uint16_t a, uint8_t v) { whole_on ? whole_poke(a, v) : check_poke(a, v); }
+
 static int play(int argc, char **argv)
 {
     const char *trace_name = NULL, *prefix = "shot";
@@ -187,14 +195,14 @@ static int play(int argc, char **argv)
     while (fgets(line, sizeof line, f)) {
         extra[0] = 0;
         unsigned a, v;
-        if (sscanf(line, "poke %x %x", &a, &v) == 2) { check_poke(a, v); continue; }
+        if (sscanf(line, "poke %x %x", &a, &v) == 2) { poke(a, v); continue; }
         if (sscanf(line, "hold %x %x", &a, &v) == 2 && hold_count < 32) {
             holds[hold_count].a = a; holds[hold_count++].v = v;
             continue;
         }
         if (line[0] == '#' || sscanf(line, "%d %31s %31s", &frames, keys, extra) < 2) continue;
         for (int i = 0; i < frames; i++, total++) {
-            for (int h = 0; h < hold_count; h++) check_poke(holds[h].a, holds[h].v);
+            for (int h = 0; h < hold_count; h++) poke(holds[h].a, holds[h].v);
             frame(parse_keys(keys));
         }
         if (!strcmp(extra, "shot")) shot(prefix, total);
@@ -266,6 +274,7 @@ static int explore(int argc, char **argv)
 static int run(int argc, char **argv)
 {
     if (argc >= 5 && !strcmp(argv[1], "play")) return play(argc, argv);
+    if (argc >= 5 && !strcmp(argv[1], "whole")) return play(argc, argv) || !whole_report();
     if (argc >= 7 && !strcmp(argv[1], "explore")) return explore(argc, argv);
     if (argc >= 7 && !strcmp(argv[1], "fuzz") && covered_name)
         return play(5, argv) || check_fuzz(strtoul(argv[5], NULL, 0), strtoul(argv[6], NULL, 0));
@@ -281,12 +290,13 @@ int main(int argc, char **argv)
         covered_name = argv[argc - 1];
         argc -= 2;
     }
+    whole_on = argc >= 5 && !strcmp(argv[1], "whole");
     if (argc >= 5) start(argv[2], argv[3]);
     if (covered_name) load_bytes(covered_name, covered);
     int result = run(argc, argv);
     if (covered_name) {
         save_bytes(covered_name, covered);
-        if (strcmp(argv[1], "fuzz") && !check_report()) result = 1;
+        if (strcmp(argv[1], "fuzz") && !whole_on && !check_report()) result = 1;
     }
     return result;
 }

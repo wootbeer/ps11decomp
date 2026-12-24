@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Compares the C of game/ with the original: plays the start of each level, its bosses, and made-up scenes.
+"""Compares the C of game/ with the original: plays the start of each level, its bosses, the menus, and
+made-up scenes, comparing each routine's result. Then plays the same (but the scenes) with the whole game in
+C beside the original, comparing all of memory each frame, and the picture.
 
     python3 tools/compare.py [SCENES]     scenes for each of four runs, 20000 if not given
 
-Needs gamefiles/ps11.gbc and the test rig (rig/build.sh). About a minute and a half on four cores.
+Needs gamefiles/ps11.gbc and the test rig (rig/build.sh). About three minutes on four cores; "routines" or "whole" after SCENES runs only that half.
 """
 import concurrent.futures
 import os
@@ -66,6 +68,28 @@ def bosses_script(level, lines):
                      + fight(3600, 37) + ["1200 -"]) + "\n"
 
 
+def menu_scripts():
+    """The screens around the game."""
+    def press(*keys):
+        return [line for k in keys for line in ("3 " + k, "9 -")]
+    title = ["900 -"]
+    options = title + press("D", "D", "D", "U", "U", "U", "D", "D", "A")
+    options += press(*"LRRRRRRRRRRRRLLL", "A") + ["120 -"] + press(*"RRRRRRRRRRR", *"LLLLLLLLLLLLLLLLLLL", "A")
+    options += press("U", "D", "R", "R", "L", "L", "L", "S", "D", "D", "s", "A") + ["30 -"] + press("D", "D", "A", "D", "B", "S")
+    password = title + press("D", "A", "S", "L", "U", "R", "D", "D", "U", "R", "R", "R", "R", "A", "B", "A")
+    # level 3's: up as often as each digit says
+    code = codemap.read_rom()[0x15b9 + 4:0x15b9 + 6]
+    for digit in (code[1] >> 4, code[1] & 15, code[0] >> 4, code[0] & 15):
+        password += press(*"U" * digit, "R")
+    password += press("A") + press("U", "S") + ["500 -", "200 BL"]
+    lost = ["poke c1da 00", "poke c1db 00", "400 -"]
+    again = title + ["10 S", "300 -"] + ["10 S", "60 -"] * 5 + ["10 S", "500 -"] + lost + press("R", "L", "B")
+    again += ["500 -", "100 B"] + lost + press("R", "R", "A") + ["900 -", "3 S", "200 -", "4 ABSs", "900 -"]
+    story = title + press("S") + ["2300 -"]
+    credits = title + press(*"sssBBS") + ["400 -", "10 A", "5700 -"]
+    return {"options": options, "password": password, "continue": again, "story": story, "credits": credits}
+
+
 def run(job):
     name, args = job
     covered = os.path.join(OUT, name + ".cov")
@@ -93,10 +117,19 @@ def main():
         f.write("\n".join(["900 -", "10 S", "300 -"] + ["10 S", "60 -"] * 5 + ["10 S", "500 -", "poke c1da 02"]
                           + ["poke c1db 00", "150 BL"] * 3 + ["400 -"]) + "\n")
     jobs.append(("lost", ["play", lost]))
+    for name, lines in menu_scripts().items():
+        path = os.path.join(OUT, name + ".txt")
+        with open(path, "w") as f:
+            f.write("\n".join(lines) + "\n")
+        jobs.append((name, ["play", path]))
+    whole = [("whole " + name, ["whole"] + args[1:]) for name, args in jobs]
     intro = os.path.join(OUT, "intro.txt")
     with open(intro, "w") as f:
         f.write("900 -\n")
     jobs += [("scenes%d" % s, ["fuzz", intro, scenes, str(s)]) for s in range(1, 5)]
+
+    half = sys.argv[2] if len(sys.argv) > 2 else ""
+    jobs = whole if half == "whole" else jobs if half == "routines" else jobs + whole
 
     ok, files = True, []
     with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:

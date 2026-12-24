@@ -20,5 +20,5 @@ for f in apu camera cheats cheat_search debugger display gb joypad mbc memory pr
     SRC="$SRC $SB/Core/$f.c"
 done
 ${CC:-cc} -O2 -std=gnu11 -DGB_INTERNAL -DGB_VERSION="\"$V\"" -DGB_COPYRIGHT_YEAR='"2025"' \
-    -Wno-multichar -I"$SB" -Irig rig/rig.c rig/check.c game/*.c $SRC -lm -o $OUT/rig
+    -Wno-multichar -I"$SB" -Irig rig/rig.c rig/check.c rig/whole.c port/hw.c game/*.c $SRC -lm -o $OUT/rig
 echo "built $OUT/rig"
