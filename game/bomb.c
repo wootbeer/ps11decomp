@@ -67,7 +67,7 @@ void BombFlash(void)
         WriteIo(IO_SCY, wScrollY);
         WriteIo(IO_SCX, wScrollX);
         WriteIo(IO_LCDC, ReadIo(IO_LCDC) & ~0x08);
-        colors = mem.wram[hRamBank];
+        colors = wPalette;
     }
     WriteIo(IO_BGPI, 0x80);
     for (int i = 0; i < FLASH_PALETTES * 8; i++) WriteIo(IO_BGPD, colors[i]);

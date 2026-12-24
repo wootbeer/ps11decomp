@@ -34,6 +34,7 @@ build/rig/rig play gamefiles/ps11.gbc build/rig/cgb_boot.bin rig/scripts/start.t
 ```
 python3 tools/compare.py
 ```
-Plays the start of all eight levels and thousands of made-up scenes. Each time the original runs a routine that is
+About a minute and a half on four cores. Plays the start of all eight levels, each mini boss and boss, a game over, and
+thousands of made-up scenes. Each time the original runs a routine that is
 in `game/`, the C runs from the same memory, and what both leave there and write to the hardware must be the same.
 It also says how much of the original's code was compared. `rig/check.c` has the details.

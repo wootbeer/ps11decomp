@@ -1,0 +1,66 @@
+/* Playing a level: the map, the script, the bosses, the screen. */
+#ifndef PS11_LEVEL_H
+#define PS11_LEVEL_H
+
+#include "objects.h"
+
+/* level.c */
+enum { LEVEL_LOST, LEVEL_ENDED, LEVEL_DONE, LEVEL_GOES_ON };
+void LoadLevelRecord(u8 level);
+int PlayLevel(void);
+void StartLevel(void);
+int PlayLevelFrame(void);
+void StopMapScroll(void);
+void StartMapScroll(void);
+void PauseGame(void);
+
+/* script.c */
+void RunLevelScript(void);
+
+/* load.c */
+void LoadLevel(void);
+void LoadLevelTiles(void);
+void LoadLevelExtras(void);
+
+/* states.c: what runs in place of the level's own update, before and after a boss.
+ * A state is the original's address of its routine, with the bank. */
+#define STATE(bank, addr) ((uint32_t)(bank) << 16 | (addr))
+enum {
+    STATE_NOTHING = STATE(1, 0x5cde), STATE_BOSS_WARP_RUN = STATE(1, 0x5cf2),
+    STATE_BOSS_EXPLODES = STATE(1, 0x5e6c), STATE_BOSS_FADE_OUT = STATE(1, 0x5eca),
+    STATE_RESTORE_MAP = STATE(1, 0x5ef7), STATE_WAIT_FOR_SCROLL = STATE(1, 0x5f66),
+    STATE_FADE_TO_NEXT_LEVEL = STATE(1, 0x5f80)
+};
+void SetState(uint32_t state);
+bool RunState(uint32_t state); /* false if there is no such state */
+void ClearStateVars(void);
+void UpdateWarp(void);
+
+#define wStateVars (&RAM8(0xc51f)) /* a state's own */
+
+/* bosses.c */
+bool RunBossState(uint32_t state);
+
+/* miniboss.c */
+void SpawnMiniBoss(void);
+void UpdateMiniBoss(void);
+bool RunMiniBossStep(u16 addr);
+
+/* video.c */
+u8 *Vram(u8 bank, u16 addr);
+void CopyBlocks(u8 bank, u16 dest, const u8 *src, int blocks); /* of 16 bytes */
+const u8 *CopyBlocksInFrames(u8 bank, u16 dest, const u8 *src, int frames);
+void ShowBuffer(u8 bank);
+void LoadOnePalette(void);
+void WritePalettes(const u8 *colors);
+void FadeIn(void);
+void FadeOut(void);
+void FadeToWhite(void);
+void DrawSprites(void);
+void SetStatForFrame(void);
+
+/* input.c */
+void ReadKeys(void);
+bool RunPlayerFunc(void); /* true ends the level */
+
+#endif

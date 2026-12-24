@@ -187,14 +187,14 @@ static int play(int argc, char **argv)
     while (fgets(line, sizeof line, f)) {
         extra[0] = 0;
         unsigned a, v;
-        if (sscanf(line, "poke %x %x", &a, &v) == 2) { GB_write_memory(gb, a, v); continue; }
+        if (sscanf(line, "poke %x %x", &a, &v) == 2) { check_poke(a, v); continue; }
         if (sscanf(line, "hold %x %x", &a, &v) == 2 && hold_count < 32) {
             holds[hold_count].a = a; holds[hold_count++].v = v;
             continue;
         }
         if (line[0] == '#' || sscanf(line, "%d %31s %31s", &frames, keys, extra) < 2) continue;
         for (int i = 0; i < frames; i++, total++) {
-            for (int h = 0; h < hold_count; h++) GB_write_memory(gb, holds[h].a, holds[h].v);
+            for (int h = 0; h < hold_count; h++) check_poke(holds[h].a, holds[h].v);
             frame(parse_keys(keys));
         }
         if (!strcmp(extra, "shot")) shot(prefix, total);

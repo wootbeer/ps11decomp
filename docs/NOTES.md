@@ -69,6 +69,27 @@ becomes its explosion that way.
 - `wArmor` is $90 when full. A bump or shot takes some; at 0 the ship is lost.
 - The ship moves to a target an eighth of the way each frame, which is why it glides.
 
+## Bosses
+A boss is a picture on the map, moved with the scroll registers, so the level's map stops and comes back afterwards. What can
+be hit are objects on top (`wBossParts`), moved along with it. Event 0 is the warp; the boss's own event sets it up in
+six to eight frames (attributes and tiles, pictures, palettes one at a time, parts) and its last state is the fight.
+
+| | How it fights |
+|---|---|
+| 1 | Flies around and fires from four guns |
+| 2, 8 | Open (it can be hit), open and fast, open, then closed while it fires more |
+| 3 | Two guns; without them the core opens |
+| 4, 6 | A list of moves: right, left, drop, rise; it fires while it goes sideways |
+| 5 | Four guns that open and close; the core takes its 64 hits four times |
+| 7 | Four guns, and two eyes that must both go |
+
+Mini bosses are a table of steps each: time and routine (`MiniBosses`, bank 9).
+
+## Sound
+A song is an order of patterns; a pattern is commands for all four channels: notes, instruments, waits, slides. An instrument is
+a sound effect: for each channel a small program that writes its registers. Effects of the game take a channel from
+the music until they end. `game/sound.c` has the commands; it all runs once a frame, in `UpdateSound`.
+
 ## Bugs of the original, kept in the C
 - After something hits the ship, the sound call loses the registers with the ship's left and right edges: for the rest of
   that list the ship is a strip off the left of the screen. In effect the ship takes one hit a frame of each kind.
@@ -76,6 +97,8 @@ becomes its explosion that way.
   once break the list and can hang the game.
 - An enemy the bomb kills moves to the list of the exploding ones and the bomb's loop goes along: the enemies after it are
   spared that time.
+- Every effect plays at the same pitch: the pitch goes in a register that the call through `FarCall` overwrites.
+- Boss 7: freeing an eye overwrites the loop's count, so it looks at more parts. Nothing comes of it.
 - If that enemy leaves an item, the blast's top and left become the enemy's place.
 
 ## Hidden

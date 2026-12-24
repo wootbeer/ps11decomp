@@ -7,9 +7,12 @@
  *
  * Not compared: the stack below the call, and $ffa6-$ffaa, bytes the assembly uses to pass
  * what are parameters and local variables in C.
+ *
+ * Where a routine waits for the next frame, the original really waits, and then both do what
+ * the VBlank interrupt does; the C runs the sound first, as the original's WaitVBlank does.
  */
 #include "check.h"
-#include "../game/objects.h"
+#include "../game/level.h"
 #include <Core/gb.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -18,6 +21,7 @@
 extern GB_gameboy_t *gb;
 
 GameMemory mem;
+static uint8_t *ram, *vram, *hram, *oam;
 
 typedef struct { uint8_t b, c, d, e; uint16_t hl; } Regs;
 
@@ -56,11 +60,40 @@ CALL(UpdateBomb, UpdateBomb())
 CALL(DropBomb, DropBomb())
 CALL(FireWeapon, FireWeapon())
 
-/* The sound to play is in A. */
+/* In A: the sound, the song, the level. */
 static uint8_t reg_a;
 static void Run_PlaySfx(const Regs *r) { (void)r; PlaySfx(reg_a); }
 
-typedef struct {
+static void Run_PlaySong(const Regs *r) { (void)r; PlaySong(reg_a); }
+static void Run_LoadLevelRecord(const Regs *r) { (void)r; LoadLevelRecord(reg_a); }
+CALL(UpdateSound, UpdateSound())
+CALL(InitSound, InitSound())
+CALL(StopMusic, StopMusic())
+CALL(ReadKeys, ReadKeys())
+CALL(RunPlayerFunc, RunPlayerFunc())
+CALL(RunLevelScript, RunLevelScript())
+CALL(LoadLevelExtras, LoadLevelExtras())
+CALL(LoadLevelTiles, LoadLevelTiles())
+CALL(LoadLevel, LoadLevel())
+CALL(LoadOnePalette, LoadOnePalette())
+CALL(StopMapScroll, StopMapScroll())
+CALL(StartMapScroll, StartMapScroll())
+CALL(PauseGame, PauseGame())
+CALL(ClearStateVars, ClearStateVars())
+CALL(UpdateWarp, UpdateWarp())
+CALL(FadeIn, FadeIn())
+CALL(FadeOut, FadeOut())
+CALL(FadeToWhite, FadeToWhite())
+CALL(DrawSprites, DrawSprites())
+CALL(SetStatForFrame, SetStatForFrame())
+CALL(SpawnMiniBoss, SpawnMiniBoss())
+CALL(UpdateMiniBoss, UpdateMiniBoss())
+CALL(StartLevel, StartLevel())
+/* What the level ended with is in A. */
+static int c_result;
+static void Run_PlayLevelFrame(const Regs *r) { (void)r; c_result = PlayLevelFrame(); }
+
+typedef struct Routine {
     uint8_t bank;
     uint16_t addr;
     const char *name;
@@ -69,7 +102,13 @@ typedef struct {
 } Routine;
 
 #define R(bank, addr, name) {bank, addr, #name, Run_##name, 0, 0}
-#define O(addr) {2, addr, NULL, NULL, 0, 0}
+#define O(addr) {2, addr, NULL, Run_Object, 0, 0}
+#define S(bank, addr) {bank, addr, "(state)", Run_State, 0, 0}
+#define M(addr) {9, addr, "(mini boss step)", Run_Step, 0, 0}
+/* These find out what they are from the address. */
+static void Run_Object(const Regs *r) { (void)r; }
+static void Run_State(const Regs *r) { (void)r; }
+static void Run_Step(const Regs *r) { (void)r; }
 static Routine routines[] = {
     R(0, 0x0063, SpawnExplosion), R(0, 0x1110, SpawnEnemy),
     R(1, 0x500a, ResetShip), R(1, 0x5041, NewGame), R(1, 0x532a, DrawBombGfx), R(1, 0x5366, BombFlash),
@@ -80,7 +119,28 @@ static Routine routines[] = {
     R(2, 0x4ab4, SpawnEnemyShot), R(2, 0x4af4, EnemyFireAtShip),
     R(2, 0x4c14, AllocPlayerShot), R(2, 0x4c19, AllocEnemyShot), R(2, 0x4c1e, AllocEnemy),
     R(2, 0x4c23, AllocItem), R(2, 0x4c28, AllocBossPart), R(2, 0x4c2d, AllocExplosion),
-    R(0x1e, 0x4c4f, PlaySfx),
+    R(0x1e, 0x4c4f, PlaySfx), R(0x1e, 0x4bf7, InitSound), R(0x1e, 0x4cf2, StopMusic),
+    R(0, 0x167e, PlaySong), R(0, 0x16a4, UpdateSound), R(0, 0x2161, ReadKeys), R(0, 0x1195, RunLevelScript),
+    R(1, 0x4ece, LoadLevelExtras), R(1, 0x4ef6, PauseGame), R(1, 0x4f44, LoadLevelRecord),
+    R(1, 0x5072, LoadOnePalette), R(1, 0x50ac, LoadLevelTiles), R(1, 0x5106, LoadLevel),
+    R(1, 0x55af, StartLevel), R(1, 0x5628, PlayLevelFrame), R(1, 0x5c0b, RunPlayerFunc),
+    R(1, 0x5c18, StopMapScroll), R(1, 0x5c2e, StartMapScroll), R(1, 0x5dda, ClearStateVars),
+    R(4, 0x4a68, FadeIn), R(4, 0x4a70, FadeOut), R(4, 0x4ac7, FadeToWhite), R(4, 0x4bca, DrawSprites),
+    R(4, 0x4cf1, SetStatForFrame), R(0x18, 0x6931, UpdateWarp),
+    R(9, 0x4f65, SpawnMiniBoss), R(9, 0x505e, UpdateMiniBoss),
+    M(0x5032), M(0x503f), M(0x48a4), M(0x48b7), M(0x48d6), M(0x491e), M(0x49c3), M(0x49ec), M(0x4a21), M(0x4a87),
+    M(0x4b63), M(0x4b8c), M(0x4bc1), M(0x4c35), M(0x4ccc), M(0x4cd6), M(0x4d26), M(0x4d70), M(0x4d75), M(0x4dd4),
+    M(0x4dea), M(0x4e3a), M(0x4e84), M(0x4e89),
+    S(1, 0x5cdf), S(1, 0x5cf2), S(1, 0x5e3b), S(1, 0x5e6c), S(1, 0x5eca), S(1, 0x5ef7), S(1, 0x5f66), S(1, 0x5f80),
+    S(0x15, 0x7390), S(0x15, 0x73c8), S(0x15, 0x7405), S(0x15, 0x7431), S(0x15, 0x7459), S(0x15, 0x7467), S(0x15, 0x7526),
+    S(0x12, 0x7b28), S(0x12, 0x7b7b), S(0x12, 0x7bb8), S(0x12, 0x7be4), S(0x12, 0x7c0c), S(0x12, 0x7c1a), S(0x12, 0x7e1b),
+    S(0x0f, 0x7a18), S(0x0f, 0x7aad), S(0x0f, 0x7aea), S(0x0f, 0x7b16), S(0x0f, 0x7b3e), S(0x0f, 0x7b4c), S(0x0f, 0x7c9a),
+    S(0x14, 0x7798), S(0x14, 0x77e7), S(0x14, 0x7824), S(0x14, 0x7850), S(0x14, 0x7879), S(0x14, 0x7887), S(0x14, 0x7a82),
+    S(0x0d, 0x7940), S(0x0d, 0x7997), S(0x0d, 0x79d4), S(0x0d, 0x7a00), S(0x0d, 0x7a2a), S(0x0d, 0x7d80),
+    S(0x0c, 0x5b83), S(0x0c, 0x5bf5), S(0x0c, 0x5c32), S(0x0c, 0x5c5e), S(0x0c, 0x5c87), S(0x0c, 0x5c95), S(0x0c, 0x5eba),
+    S(0x08, 0x7990), S(0x08, 0x7a18), S(0x08, 0x7a55), S(0x08, 0x7aa4), S(0x08, 0x7acc), S(0x08, 0x7ada), S(0x08, 0x7ae8),
+    S(0x08, 0x7e5b),
+    S(0x05, 0x7b38), S(0x05, 0x7b92), S(0x05, 0x7bcf), S(0x05, 0x7c1e), S(0x05, 0x7c47), S(0x05, 0x7c55), S(0x05, 0x7ec2),
     /* Objects' own: they end by jumping to ObjectDone or ExplosionDone, carry set to be removed. */
     O(0x4c64), O(0x4c70), O(0x4c7a), O(0x4c8e), O(0x4cb5), O(0x4cdc), O(0x4d03), O(0x4d20), O(0x4d3d),
     O(0x4d7e), O(0x4e29), O(0x4f0f), O(0x4fa3), O(0x4fd2), O(0x5034), O(0x50e4), O(0x5196), O(0x51a0),
@@ -89,7 +149,8 @@ static Routine routines[] = {
     O(0x59ae), O(0x5ad7), O(0x5b6f), O(0x5bdf), O(0x5cd3), O(0x5dc7), O(0x5e32), O(0x5e8c), O(0x5f28),
     O(0x5fce),
 };
-enum { ROUTINES = sizeof routines / sizeof *routines, OBJECT_DONE = 0x44e5, EXPLOSION_DONE = 0x4470 };
+enum { ROUTINES = sizeof routines / sizeof *routines, OBJECT_DONE = 0x44e5, EXPLOSION_DONE = 0x4470,
+       LEVEL_LOOP = 0x5628 };
 
 /* ---- The hardware registers ---- */
 
@@ -120,8 +181,44 @@ void check_read(uint16_t a, uint8_t v)
 void check_write(uint16_t a, uint8_t v)
 {
     if (a < 0xff00 || a >= 0xff80 || a == 0xff70 || a == 0xff4f) return; /* these pick a bank */
-    if (a == 0xff40 && write_count && writes[write_count - 1].reg == 0x40) write_count--; /* SameBoy tells of these twice */
+    if (a >= 0xff51 && a <= 0xff55) return; /* the hardware copies: compared by what they leave */
+    /* SameBoy tells of these twice: LCDC, STAT. */
+    if ((a == 0xff40 || a == 0xff41) && write_count && writes[write_count - 1].reg == (a & 0xff)) write_count--;
     if (write_count < LOG) writes[write_count++] = (Io){a, v};
+}
+
+/* ---- The next frame ---- */
+
+/* What the VBlank interrupt does in a level. */
+void WaitVBlank(void)
+{
+    UpdateSound();
+    HIGH8(0xff90) = 1;
+    hFrame++;
+    memcpy(mem.oam, wOamA, sizeof mem.oam);
+}
+
+/* The original waits with interrupts off: once VBlank is due, its handler's work is done here. */
+static bool waiting;
+static void watch_wait(uint16_t addr)
+{
+    enum { HALT = 0x1459, LOOK = 0x145c, VBLANK_JUMP = 0xff9b - 0xff80, VBLANK_END = 0x21a1 };
+    if (addr == HALT) {
+        gb->io_registers[GB_IO_IF] &= ~7;
+        waiting = true;
+        if (!(gb->io_registers[GB_IO_LCDC] & 0x80)) gb->io_registers[GB_IO_IF] |= 1; /* none comes with the screen off */
+    }
+    if (addr == LOOK - 1 && waiting && gb->io_registers[GB_IO_IF] & 1) {
+        gb->io_registers[GB_IO_IF] &= ~1;
+        waiting = false;
+        if ((hram[VBLANK_JUMP + 1] | hram[VBLANK_JUMP + 2] << 8) != VBLANK_END) {
+            printf("a frame's end the check doesn't know\n");
+            exit(1);
+        }
+        hram[0x10] = 1;
+        hram[0x11]++;
+        memcpy(oam, ram, 0xa0);
+    }
 }
 
 /* ---- Calls ---- */
@@ -133,6 +230,7 @@ typedef struct {
     uint8_t a;
     uint16_t sp, ret;
     unsigned read_at, write_at;
+    bool started;
 } Call;
 
 static Call calls[16];
@@ -141,8 +239,7 @@ static bool on, ime, ended;
 static uint8_t *covered;
 static unsigned long total_bad;
 static const uint8_t *rom;
-static uint8_t *ram, *vram, *hram, *oam;
-static signed char routine_at[0x20][0x8000];
+static short routine_at[0x20][0x8000];
 
 static void copy_memory(GameMemory *m)
 {
@@ -174,83 +271,114 @@ static uint8_t rom_bank(uint16_t a)
     return bank & 0x1f;
 }
 
-static int differences(const char *what, unsigned base, const uint8_t *was, const uint8_t *c,
-                       const uint8_t *asm_, unsigned n, bool print)
+static void differences(const char *what, unsigned base, const uint8_t *was, const uint8_t *c,
+                       const uint8_t *asm_, unsigned n)
 {
     int bad = 0;
     for (unsigned i = 0; i < n; i++) {
         if (c[i] == asm_[i]) continue;
-        if (print && bad < 12) printf("    %s%04x: was %02x, the C %02x, the original %02x\n", what, base + i, was[i], c[i], asm_[i]);
-        bad++;
+        if (bad++ < 12) printf("    %s%04x: was %02x, the C %02x, the original %02x\n", what, base + i, was[i], c[i], asm_[i]);
     }
-    return bad;
 }
 
-static int compare_memory(const Call *k, const GameMemory *after, bool print)
+static void print_differences(const Call *k, const GameMemory *after)
 {
-    int bad = 0;
     static const char *banks[8] = {"", "1:", "2:", "3:", "4:", "5:", "6:", "7:"};
     const GameMemory *b = &k->before;
-    if (!memcmp(mem.vram, after->vram, sizeof mem.vram) && !memcmp(mem.wram, after->wram, sizeof mem.wram)
-        && !memcmp(mem.hram, after->hram, 0x7f) && !memcmp(mem.oam, after->oam, sizeof mem.oam)) return 0;
     for (int i = 0; i < 2; i++)
-        bad += differences(i ? "vram 1:" : "vram 0:", 0x8000, b->vram[i], mem.vram[i], after->vram[i], 0x2000, print);
+        differences(i ? "vram 1:" : "vram 0:", 0x8000, b->vram[i], mem.vram[i], after->vram[i], 0x2000);
     for (int i = 0; i < 8; i++)
-        bad += differences(banks[i], i ? 0xd000 : 0xc000, b->wram[i], mem.wram[i], after->wram[i], 0x1000, print);
-    bad += differences("", 0xff80, b->hram, mem.hram, after->hram, 0x7f, print);
-    bad += differences("", 0xfe00, b->oam, mem.oam, after->oam, sizeof mem.oam, print);
-    return bad;
+        differences(banks[i], i ? 0xd000 : 0xc000, b->wram[i], mem.wram[i], after->wram[i], 0x1000);
+    differences("", 0xff80, b->hram, mem.hram, after->hram, 0x7f);
+    differences("", 0xfe00, b->oam, mem.oam, after->oam, sizeof mem.oam);
 }
 
-static void finish(Call *k, bool carry)
+static bool is_object(const Routine *t) { return t->run == Run_Object; }
+
+static void finish(Call *k, bool carry, uint8_t a, bool returned)
 {
     static GameMemory after;
     Routine *t = k->routine;
-    copy_memory(&after);
     mem = k->before;
     c_read_at = k->read_at;
     c_read_end = read_count;
     c_write_count = 0;
     c_read_failed = false;
     bool removed = carry;
-    if (t->run) {
+    c_result = -1;
+    if (t->run == Run_State) {
+        if (!RunState(STATE(t->bank, t->addr))) c_read_failed = true;
+    } else if (t->run == Run_Step) {
+        if (!RunMiniBossStep(t->addr)) c_read_failed = true;
+    } else if (!is_object(t)) {
         reg_a = k->a;
         t->run(&k->regs);
+        if (t->run == Run_PlayLevelFrame && c_result != (returned ? a : LEVEL_GOES_ON)) {
+            printf("the level's result: the C %d, the original %d\n", c_result, returned ? a : LEVEL_GOES_ON);
+            c_read_failed = true;
+        }
     } else {
         removed = FindObjectRoutine(t->addr)(ObjectAt(k->regs.hl - 0x14));
     }
-    memcpy(mem.hram + 0x26, after.hram + 0x26, 5);
-    if (k->sp > 0xc140 && k->sp <= 0xc1a0) memcpy(mem.wram[0] + 0x140, after.wram[0] + 0x140, k->sp - 0xc140);
+    memcpy(mem.hram + 0x26, hram + 0x26, 5);
+    if (k->sp > 0xc140 && k->sp <= 0xc1a0) memcpy(mem.wram[0] + 0x140, ram + 0x140, k->sp - 0xc140);
 
     unsigned n = write_count - k->write_at;
     bool io = n == c_write_count && !memcmp(writes + k->write_at, c_writes, n * sizeof(Io)) && !c_read_failed;
     t->calls++;
-    if (!compare_memory(k, &after, false) && io && removed == carry) return;
+    bool same = !memcmp(mem.vram, vram, sizeof mem.vram) && !memcmp(mem.wram, ram, sizeof mem.wram)
+        && !memcmp(mem.hram, hram, 0x7f) && !memcmp(mem.oam, oam, sizeof mem.oam);
+    if (same && io && removed == carry) return;
+    copy_memory(&after);
     total_bad++;
     if (t->bad++ >= 3) return;
     printf("DIFFERENT: %x:%04x %s, call %lu\n", t->bank, t->addr, t->name ? t->name : "(object)", t->calls);
     printf("    a=%02x bc=%02x%02x de=%02x%02x hl=%04x\n", k->a, k->regs.b, k->regs.c, k->regs.d, k->regs.e, k->regs.hl);
     if (removed != carry) printf("    removed: the C %d, the original %d\n", removed, carry);
     if (!io) printf("    hardware: %u writes, the original %u%s\n", c_write_count, n, c_read_failed ? "; read what the original didn't" : "");
+    unsigned first = 0;
+    while (first < n && first < c_write_count && !memcmp(&writes[k->write_at + first], &c_writes[first], sizeof(Io))) first++;
     if (!io)
-        for (unsigned i = 0; i < 6; i++)
+        for (unsigned i = first; i < first + 6; i++)
             printf("    %02x=%02x, the original %02x=%02x\n", c_writes[i].reg, c_writes[i].value, writes[k->write_at + i].reg, writes[k->write_at + i].value);
-    compare_memory(k, &after, true);
+    print_differences(k, &after);
+}
+
+/* What a script changes must not change in the middle of a call. */
+static struct { uint16_t addr; uint8_t value; } pokes[256];
+static int poke_count;
+void check_poke(uint16_t addr, uint8_t value)
+{
+    if (!depth) {
+        GB_write_memory(gb, addr, value);
+    } else if (poke_count < 256) {
+        pokes[poke_count].addr = addr;
+        pokes[poke_count++].value = value;
+    }
 }
 
 void check_exec(uint16_t addr, uint8_t op)
 {
-    (void)op;
     if (!on) return;
     uint8_t bank = 0xff;
+    if (depth) {
+        gb->ime = gb->ime_toggle = false; /* some routines turn interrupts on */
+        if (op == 0xd9 || op == 0xfb) gb->io_registers[GB_IO_IF] &= ~7;
+        watch_wait(addr);
+    }
     while (depth) {
         Call *k = &calls[depth - 1];
-        bool done = k->routine->run ? addr == k->ret && gb->sp == k->sp + 2
-                                    : gb->sp == k->sp && (addr == OBJECT_DONE || addr == EXPLOSION_DONE);
+        bool returned = addr == k->ret && gb->sp == k->sp + 2, done = returned;
+        if (is_object(k->routine)) done = gb->sp == k->sp && (addr == OBJECT_DONE || addr == EXPLOSION_DONE);
+        if (k->routine->run == Run_PlayLevelFrame || k->routine->run == Run_StartLevel)
+            done |= addr == LEVEL_LOOP && gb->sp == k->sp && k->started && rom_bank(addr) == 1;
+        k->started = true;
         if (!done) break;
         depth--;
-        finish(k, gb->af & GB_CARRY_FLAG);
+        finish(k, gb->af & GB_CARRY_FLAG, gb->af >> 8, returned);
         if (!depth) {
+            for (int i = 0; i < poke_count; i++) GB_write_memory(gb, pokes[i].addr, pokes[i].value);
+            poke_count = 0;
             gb->ime = ime;
             ended = true;
             read_count = write_count = 0;
@@ -275,6 +403,7 @@ void check_exec(uint16_t addr, uint8_t op)
     k->ret = ram[gb->sp - 0xc000] | ram[gb->sp - 0xc000 + 1] << 8;
     k->read_at = read_count;
     k->write_at = write_count;
+    k->started = false;
     copy_memory(&k->before);
     covered[addr < 0x4000 ? addr : bank * 0x4000 + addr - 0x4000] = 1;
 }
@@ -286,11 +415,14 @@ bool check_report(void)
     for (int i = 0; i < ROUTINES; i++) {
         Routine *t = &routines[i];
         n += t->calls;
-        if (!t->calls) {
-            printf("%s %x:%04x", never++ ? "," : "not called:", t->bank, t->addr);
-            if (t->name) printf(" %s", t->name);
-        }
+        if (!t->calls) never++;
         else if (t->bad) printf("%x:%04x %s: %lu of %lu calls DIFFERENT\n", t->bank, t->addr, t->name ? t->name : "", t->bad, t->calls);
+    }
+    const char *before = "not called: ";
+    for (int i = 0; i < ROUTINES; i++) {
+        if (routines[i].calls) continue;
+        printf("%s%x:%04x %s", before, routines[i].bank, routines[i].addr, routines[i].name ? routines[i].name : "");
+        before = ", ";
     }
     if (never) printf("\n");
     printf("%lu calls compared in %d routines, %lu different\n", n, ROUTINES - never, total_bad);
@@ -310,10 +442,10 @@ static unsigned rnd(unsigned n)
 static uint16_t rnd_speed(void) { return rnd(8) ? (int)rnd(0x600) - 0x300 : PICK(0, 4, 8, 0x10, 0xfff8, 0xfffc, 0xffff); }
 static uint8_t rnd_bcd(void) { return rnd(10) << 4 | rnd(10); }
 
-static void random_object(ObjectList *list, const uint16_t *kinds, int count)
+static Object *random_object(ObjectList *list, const uint16_t *kinds, int count)
 {
     Object *o = AllocObject(list);
-    if (!o) return;
+    if (!o) return o;
     uint16_t routine = kinds[rnd(count)];
     o->height = PICK(4, 8, 10, 16, 16, 32);
     o->width = PICK(4, 8, 10, 16, 16, 32);
@@ -333,6 +465,7 @@ static void random_object(ObjectList *list, const uint16_t *kinds, int count)
     SetRoutine(o, routine);
     o->hitFlash = rnd(3) ? 1 : 1 + rnd(5);
     o->flags = rnd(3) ? rnd(4) : rnd(32);
+    return o;
 }
 
 static void random_scene(void)
@@ -359,11 +492,11 @@ static void random_scene(void)
     wShipHitFlash = rnd(6); wShipExplosion = rnd(4) ? 0 : rnd(0x60);
     wFlameHeat = rnd(5) ? rnd(256) : 0xfd + rnd(3);
     hFrame = rnd(3) ? rnd(256) : rnd(16) * 16;
-    hRamBank = 1;
+    HIGH8(0xff96) = 1;
     hSpriteQueueEnd = rnd(4) * 4;
     hShipKeys = rnd(256); hShipKeysPressed = rnd(256);
     SetBig(&hShipX, 0x3700 + rnd(0x6a00)); SetBig(&hShipY, 0x5b00 + rnd(0x6700));
-    for (int i = 0; i < 4; i++) wSfxQueue[i] = rnd(2) ? 0xff : rnd(0x20);
+    for (int i = 0; i < 4; i++) WRAM1(0xdf86 + i) = rnd(2) ? 0xff : rnd(0x20);
 
     InitObjects();
     int crowd = PICK(1, 3, 8, 25);
@@ -379,6 +512,205 @@ static void random_scene(void)
     wObjectToFree = wBossParts->head;
 }
 
+/* Boss parts, for the slots that have one; those of `needed` are always there. */
+static void random_parts(uint16_t slot, int count, unsigned needed)
+{
+    static const uint16_t parts[] = {0x4c64};
+    InitObjects();
+    for (int i = 0; i < count; i++) {
+        RAM16(slot + i * 2) = 0;
+        if (!(needed >> i & 1) && !rnd(4)) continue;
+        Object *o = random_object(wBossParts, parts, 1);
+        RAM16(slot + i * 2) = AddressOf(o);
+        o->hits = rnd(3) ? rnd(256) : 0;
+        if (rnd(2)) o->timer = rnd(11) * 16 - 2;
+    }
+}
+
+/* A frame of a boss's fight. */
+static void random_fight(uint8_t *bank, uint16_t *addr)
+{
+    int boss = rnd(8);
+    static const struct { uint8_t bank; uint16_t addr, slot; uint8_t count, needed, timer, moves; } fights[8] = {
+        {0x15, 0x7526, 0xc524, 1, 1, 0, 0}, {0x12, 0x7e1b, 0xc524, 2, 1, 0x29, 6}, {0x0f, 0x7c9a, 0xc522, 3, 4, 0, 0},
+        {0x14, 0x7a82, 0xc524, 3, 1, 0x2b, 10}, {0x0d, 0x7d80, 0xc522, 5, 0x1f, 0, 0}, {0x0c, 0x5eba, 0xc524, 3, 1, 0x2b, 24},
+        {0x08, 0x7e5b, 0xc524, 7, 0, 0, 0}, {0x05, 0x7ec2, 0xc524, 2, 1, 0x29, 6}
+    };
+    *bank = fights[boss].bank;
+    *addr = fights[boss].addr;
+    for (int i = 0; i < 0x20; i++) RAM8(0xc51f + i) = rnd(3) ? rnd(256) : rnd(3);
+    random_parts(fights[boss].slot, fights[boss].count, fights[boss].needed);
+    if (fights[boss].timer) {
+        uint8_t *timer = &RAM8(0xc500 + fights[boss].timer);
+        timer[1] = rnd(fights[boss].moves);
+        if (timer[1] == fights[boss].moves - 1 && *timer == 1) *timer = 2;
+    }
+    if (boss == 2) RAM8(0xc52a) = rnd(3);
+    if (boss == 4) RAM8(0xc52c) = rnd(4);
+    if (boss == 4 && !rnd(3)) RAM8(0xc52d) = rnd(8) * 8 + 1;
+}
+
+static void random_mini_boss(uint16_t *addr)
+{
+    random_parts(0xc620, 1, 1);
+    wMiniBoss = rnd(8);
+    const uint8_t *b = Rom(9, 0x4840 + wMiniBoss * 4);
+    wMiniBossSteps = RomWord(b + 2);
+    wMiniBossStep = rnd(wMiniBoss < 6 ? 3 : 6);
+    const uint8_t *s = Rom(9, wMiniBossSteps + wMiniBossStep * 3);
+    wMiniBossFunc = RomWord(s + 1);
+    wMiniBossStepTimer = rnd(3) ? 2 + rnd(200) : 1;
+    wMiniBossX = PICK(rnd(256), 0x30 + rnd(4), 0x86 + rnd(4)); wMiniBossY = PICK(rnd(256), 0x38 + rnd(4), 0xa6 + rnd(4));
+    wMiniBossBaseX = PICK(rnd(256), 0x30 + rnd(4), 0x86 + rnd(4)); wMiniBossBaseY = PICK(rnd(256), 0x38 + rnd(4), 0xa6 + rnd(4));
+    wMiniBossSpeedX = PICK(1, 0xff); wMiniBossSpeedY = PICK(1, 0xff);
+    wMiniBossWave = rnd(256);
+    if (!rnd(4)) {
+        wMiniBoss += 0x80;
+        wMiniBossStep = rnd(0x21);
+    }
+    *addr = 0x505e;
+}
+
+/* A program of a channel's or a pattern, at an address in RAM: every command, any arguments. */
+static void random_commands(uint16_t at, const signed char *args, int count, int waits, bool music)
+{
+    uint8_t *p = &RAM8(at);
+    int order = rnd(2);
+    for (int n = rnd(9); n; n--) {
+        int c = rnd(count);
+        if (args[c] < 0) continue;
+        *p++ = c;
+        for (int i = 0; i < args[c]; i++) *p++ = rnd(256);
+        /* some have a channel only, or a note */
+        if (music && c == 8) { p[-2] = rnd(16) * 4; p[-1] = 0; }
+        if (music && c == 5) p[-1] = rnd(4);
+        if (music && c == 1) { p[-2] = rnd(0x48); p[-1] = rnd(32); }
+        if (music && c == 2) p[-1] = rnd(32);
+        if (!music && c == 10 && args[c] == 17 && rnd(2)) p[-17] = PICK(0xff, 3);
+    }
+    *p++ = order ? waits : 0;
+    *p = 1 + rnd(9);
+}
+
+/* Any state the sound can be in. Its programs and songs are in RAM, from $c700. */
+static void random_sound(uint8_t *bank, uint16_t *addr)
+{
+    enum { PROGRAMS = 0xc700, ORDER = 0xca00, PATTERN = 0xcb80, INSTRUMENTS = 0xcc00 };
+    static const signed char sfx[4][12] = {
+        {-1, 1, -1, 1, 2, 1, 3, 0, 0, 0, 1, 1}, {-1, 1, -1, 1, 2, 1, 3, 0, 0, 0, 1, 1},
+        {-1, 1, -1, 1, 2, 1, 3, 0, 0, 0, 17, 1}, {-1, 1, -1, 1, 2, 1, 3, 0, 0, 0, 1, 1}
+    };
+    static const signed char music[19] = {-1, 2, 1, 1, 1, 1, 1, -1, 2, -1, 1, -1, -1, -1, -1, 1, 1, 2, 1};
+    uint8_t *s = &WRAM1(0xdf80);
+    for (int i = 0; i < 0x64; i++) if (i < 2 || i > 0x0a) s[i] = rnd(256);
+    s[0x0a] = rnd(4) ? 0x4f : rnd(0x48);
+    if (rnd(3) == 0) { /* no effect of the game's has the wave channel */
+        *(Word *)&s[2] = (Word){ORDER + 0x80};
+        for (int i = 0; i < 0x40; i++) RAM16(ORDER + 0x80 + i * 2) = rnd(4) ? PROGRAMS + i % 4 * 0xc0 : 0;
+        for (int i = 0; i < 4; i++) s[6 + i] = rnd(2) ? 0xff : rnd(0x10);
+    }
+    s[0x21] = rnd(4) ? 0 : 1; /* wNoWaveSfx */
+    s[0x20] = PICK(0xff, 3);
+    s[0x22] = rnd(6) != 0;
+    s[0x23] = rnd(3) ? 1 : rnd(256);
+    for (int ch = 0; ch < 4; ch++) {
+        s[0x0c + ch] = rnd(2) ? 1 : rnd(256);
+        random_commands(PROGRAMS + ch * 0xc0, sfx[ch], 12, 2, false);
+        *(Word *)&s[0x10 + ch * 2] = (Word){PROGRAMS + ch * 0xc0};
+        s[0x18 + ch * 2] = 1 + rnd(31);
+        s[0x39 + ch] = rnd(0x48);
+        s[0x4e + ch] = rnd(8);
+        s[0x52 + ch * 2] = rnd(3) ? 1 : rnd(16);
+        s[0x53 + ch * 2] = rnd(3) ? 1 : rnd(16);
+    }
+    *(Word *)&s[0x24] = (Word){PATTERN};
+    *(Word *)&s[0x26] = (Word){1 + rnd(31)};
+    *(Word *)&s[0x28] = (Word){ORDER};
+    *(Word *)&s[0x2a] = (Word){1 + rnd(31)};
+    *(Word *)&s[0x2c] = (Word){INSTRUMENTS};
+    *(Word *)&s[0x2e] = (Word){1 + rnd(31)};
+    random_commands(PATTERN, music, 19, PICK(7, 9, 11, 12, 13, 14), true);
+    for (int i = 0; i < 0x80; i++) { RAM8(ORDER + i) = rnd(256); RAM8(INSTRUMENTS + i) = rnd(256); }
+    *bank = 1;
+    *addr = 0x16a4;
+    int pick = rnd(24);
+    if (pick == 0) { *bank = 0x1e; *addr = 0x4cf2; }
+    if (pick == 1) *addr = 0x167e; /* A is under 12 */
+}
+
+static void random_script(uint8_t *bank, uint16_t *addr)
+{
+    uint16_t at = 0xc700;
+    uint8_t *p = &RAM8(at);
+    *p++ = 0;
+    for (int n = 1 + rnd(6); n; n--, RAM8(at)++) {
+        unsigned pick = rnd(10);
+        if (pick < 5) {
+            *p++ = 1 + rnd(43);
+            for (int i = 0; i < 8; i++) *p++ = rnd(256);
+        }
+        if (pick == 5) *p++ = 0x60 + rnd(10);
+        if (pick == 6) *p++ = 0xa0 + rnd(0x20);
+        if (pick == 7) { *p++ = 0xfe; *p++ = rnd(256); *p++ = rnd(256); }
+        if (pick == 8) { *p++ = 0xff; *p++ = rnd(16); for (int i = 0; i < 8; i++) *p++ = rnd(256); }
+        if (pick == 9) *p++ = rnd(3) ? 0x80 + rnd(12) : 0;
+    }
+    *p = rnd(256);
+    wScriptPtr = at;
+    wScriptBank = 1;
+    wScriptRunning = rnd(9) != 0;
+    wScriptDelay = rnd(9) ? 1 : 2;
+    *bank = 1;
+    *addr = 0x1195;
+}
+
+/* One that is made of tiles; the numbers of the bosses' point to RAM. */
+static uint8_t rnd_sprite(void)
+{
+    for (;;) {
+        uint8_t n = rnd(0x80);
+        uint16_t def = RomWord(Rom(4, 0x4400 + n * 2));
+        if (def >= 0xc300 && def < 0xc400) RAM8(def) = 1 + rnd(8);
+        else if (def < 0x4400 || def >= 0x4a68) continue;
+        uint8_t tiles = *At(4, def);
+        if (tiles && tiles <= 16) return n;
+    }
+}
+
+/* Something of the level's, the bosses' or the sound's. */
+static void random_level_call(uint8_t *bank, uint16_t *addr)
+{
+    static const struct { uint8_t bank; uint16_t addr; } others[] = {
+        {1, 0x5072}, {1, 0x5c18}, {1, 0x5c2e}, {4, 0x4bca}, {4, 0x4bca}, {4, 0x4bca}, {4, 0x4cf1}, {0x18, 0x6931},
+        {1, 0x5cdf}, {1, 0x5cf2}, {1, 0x5cf2}, {1, 0x5e3b}, {1, 0x5e6c}, {1, 0x5e6c}, {1, 0x5f66}, {1, 0x4f44}, {0x1e, 0x4bf7}
+    };
+    unsigned pick = rnd(8);
+    HIGH8(0xff9b + 1) = 0xa1; HIGH8(0xff9b + 2) = 0x21; /* the end of VBlank, in a level */
+    hKeys &= 0x7f;
+    for (int i = 0; i < 0x100; i++) wPalette[i] = rnd(256);
+    for (int i = 0; i < 0x100; i++) RAM8(0xc200 + i) = i % 4 == 2 ? rnd_sprite() : rnd(256);
+    hSpriteQueueStart = rnd(64) * 4; hSpriteQueueEnd = rnd(64) * 4; hSpriteOrder = rnd(2);
+    wMapScrolling = rnd(2) ? 0xff : 0; wHeatHaze = rnd(2); wWarpStep = rnd(0x91);
+    wPaletteToLoad = rnd(3) ? rnd(16) : 0xff;
+    if (pick < 2) {
+        random_fight(bank, addr);
+    } else if (pick == 2) {
+        *bank = 9;
+        random_mini_boss(addr);
+    } else if (pick < 6) {
+        random_sound(bank, addr);
+    } else if (pick == 6) {
+        random_script(bank, addr);
+    } else {
+        int i = rnd(sizeof others / sizeof *others);
+        *bank = others[i].bank;
+        *addr = others[i].addr;
+        for (int j = 0; j < 8; j++) RAM8(0xc51f + j) = rnd(256);
+        if (*addr == 0x5cf2) { RAM8(0xc51f) = rnd(5) == 0; RAM8(0xc520) = rnd(12); }
+        if (*addr == 0x5e6c) { RAM8(0xc51f) = rnd(3) ? rnd(0x2b) * 4 - 1 : rnd(0xa9); }
+    }
+}
+
 int check_fuzz(unsigned count, unsigned seed)
 {
     static const uint16_t bank1[] = {0x500a, 0x5041, 0x532a, 0x5366, 0x53bf, 0x54f9, 0x589b, 0x593b, 0x59eb, 0x5a52};
@@ -392,6 +724,9 @@ int check_fuzz(unsigned count, unsigned seed)
         GB_load_state_from_buffer(gb, state, size);
         copy_memory(&mem);
         random_scene();
+        uint8_t level_bank = 0;
+        uint16_t level_addr = 0;
+        if (rnd(3) == 0) random_level_call(&level_bank, &level_addr);
         memcpy(ram, mem.wram, sizeof mem.wram);
         memcpy(hram, mem.hram, 0x7f);
 
@@ -409,13 +744,18 @@ int check_fuzz(unsigned count, unsigned seed)
             if (!wBombFlash) continue;
             gb->af = wBombFlash << 8; gb->hl = 0xc1ab;
         }
+        if (level_addr) {
+            bank = level_bank;
+            addr = level_addr;
+            gb->af = (addr == 0x4f44 ? rnd(8) : rnd(12)) << 8;
+        }
         GB_write_memory(gb, 0x2000, bank ? bank : 1);
         hram[0x13] = bank ? bank : 1;
         /* These are called with the objects' bank already in. */
         hram[0x16] = addr == 0x42ac || addr == 0x4c28 || addr == 0x5a52 ? 2 : 1;
         GB_write_memory(gb, 0xff70, hram[0x16]);
         /* The screen off, or video RAM is closed part of the time. */
-        gb->io_registers[GB_IO_LCDC] &= 0x7f;
+        GB_write_memory(gb, 0xff40, gb->io_registers[GB_IO_LCDC] & 0x7f);
         gb->ime = false;
         gb->halted = false;
         gb->sp = 0xc180;
@@ -424,10 +764,10 @@ int check_fuzz(unsigned count, unsigned seed)
         depth = 0;
         read_count = write_count = 0;
         on = true;
-        ended = false;
+        ended = waiting = false;
         for (long guard = 0; !ended; guard++) {
             GB_run(gb);
-            if (guard > 200000 && ram[0x2000 + 0x6d6 + 4]) { /* six items: see IsLinked in game/objects.c */
+            if (guard > 200000 && !level_addr && ram[0x2000 + 0x6d6 + 4]) { /* six items: see IsLinked in game/objects.c */
                 hangs++;
                 break;
             }

@@ -23,11 +23,15 @@ typedef struct {
 
 extern GameMemory mem;
 
+/* Runs the sound and waits for the next frame. */
+void WaitVBlank(void);
 /* Hardware registers, by the low byte of their address. */
 u8 ReadIo(u8 reg);
 void WriteIo(u8 reg, u8 value);
 enum {
-    IO_DIV = 0x04, IO_LCDC = 0x40, IO_SCY = 0x42, IO_SCX = 0x43, IO_BGPI = 0x68, IO_BGPD = 0x69
+    IO_JOYP = 0x00, IO_DIV = 0x04, IO_NR10 = 0x10, IO_NR50 = 0x24, IO_NR51 = 0x25, IO_NR52 = 0x26, IO_WAVE = 0x30,
+    IO_LCDC = 0x40, IO_STAT = 0x41, IO_SCY = 0x42, IO_SCX = 0x43, IO_LYC = 0x45, IO_WY = 0x4a, IO_WX = 0x4b,
+    IO_BGPI = 0x68, IO_BGPD = 0x69, IO_OBPI = 0x6a, IO_OBPD = 0x6b
 };
 
 /* The CPU and all the targets are little-endian: a plain word is read as it is. */
@@ -44,11 +48,19 @@ static inline const u8 *Rom(u8 bank, u16 addr)
 {
     return mem.rom + (addr < 0x4000 ? addr : bank * 0x4000 + addr - 0x4000);
 }
+/* A pointer of the original's that may be to ROM or to RAM. */
+static inline const u8 *At(u8 bank, u16 addr)
+{
+    if (addr < 0x8000) return Rom(bank, addr);
+    return addr < 0xd000 ? &mem.wram[0][addr - 0xc000] : &mem.wram[1][addr - 0xd000];
+}
 static inline u16 RomWord(const u8 *p) { return p[0] | p[1] << 8; }
 
 #define RAM8(a) (mem.wram[0][(a) - 0xc000])
 #define RAM16(a) (((Word *)&mem.wram[0][(a) - 0xc000])->v)
 #define RAMBIG(a) (*(Big *)&mem.wram[0][(a) - 0xc000])
+#define WRAM1(a) (mem.wram[1][(a) - 0xd000])
+#define HIGH16(a) (((Word *)&mem.hram[(a) - 0xff80])->v)
 #define HIGH8(a) (mem.hram[(a) - 0xff80])
 #define HIGHBIG(a) (*(Big *)&mem.hram[(a) - 0xff80])
 
@@ -62,11 +74,57 @@ static inline u16 RomWord(const u8 *p) { return p[0] | p[1] << 8; }
 #define wBombGfxSrc RAM16(0xc1b0)
 #define wBombGfxDest RAM16(0xc1b2)
 
-/* The map */
+/* What runs each frame, as addresses of the original's routines */
 #define wPlayerFunc RAM16(0xc1a0)
+#define wPaletteToLoad RAM8(0xc1a3)    /* 0xff none */
+#define wStateFunc RAM16(0xc1a4)       /* 0, or what runs in place of the level's own update */
+#define wStateBank RAM16(0xc1a6)
+#define wLevelUpdateFunc RAM16(0xc1a8)
+
+/* The map */
 #define wScrollTimer RAM8(0xc1b4)      /* 5 to 1: the map moves a pixel when it gets to 1 */
 #define wScrollY RAM8(0xc1b5)
+#define wMapColumnDest RAM16(0xc1b6)   /* where the next two tiles of the new row go, right to left */
+#define wMapColumnSrc RAM16(0xc1b8)
+#define wMapBank RAM16(0xc1ba)
+#define wMapPtr RAM16(0xc1bc)
 #define wScrollX RAM8(0xc1be)
+#define wMapScrolling RAM8(0xc1bf)
+#define wSavedScrollTimer RAM8(0xc1c0)
+#define wSavedScrollY RAM8(0xc1c1)
+#define wRowsLeft RAM16(0xc1c2)
+
+/* The level */
+#define wLevelTilesBank RAM16(0xc1c4)
+#define wLevelTilesPtr RAM16(0xc1c6)
+#define wLevelPaletteBank RAM16(0xc1c8)
+#define wLevelPalettePtr RAM16(0xc1ca)
+#define wScriptBank RAM16(0xc1cc)
+#define wScriptPtr RAM16(0xc1ce)
+#define wScriptDelay RAM8(0xc1d0)
+#define wScriptRunning RAM8(0xc1d1)
+#define wLevelDone RAM8(0xc1d2)
+#define wBossIntro RAM8(0xc1d3)
+#define wLevel RAM8(0xc1d4)
+#define wWarpLinePtr RAM16(0xc1fc)
+#define wWarpStep RAM8(0xc1fe)
+#define wHeatHaze RAM8(0xc500)
+#define wFadeMusic RAM8(0xc502)
+
+/* The mini boss */
+#define wMiniBoss RAM8(0xc61f)         /* its number, 0x80 added once beaten, 0xff none */
+#define wMiniBossObject RAM16(0xc620)
+#define wMiniBossX RAM8(0xc622)
+#define wMiniBossY RAM8(0xc623)
+#define wMiniBossStep RAM8(0xc624)
+#define wMiniBossFunc RAM16(0xc625)
+#define wMiniBossStepTimer RAM8(0xc627)
+#define wMiniBossWave RAM8(0xc628)
+#define wMiniBossSpeedX RAM8(0xc629)
+#define wMiniBossSpeedY RAM8(0xc62a)
+#define wMiniBossBaseX RAM8(0xc62b)    /* what it circles around */
+#define wMiniBossBaseY RAM8(0xc62c)
+#define wMiniBossSteps RAM16(0xc62d)
 
 /* The player */
 #define wStartLives RAM8(0xc1d5)
@@ -90,17 +148,31 @@ static inline u16 RomWord(const u8 *p) { return p[0] | p[1] << 8; }
 #define wAutopilotX RAM8(0xc1e9)
 #define wAutopilotY RAM8(0xc1ea)
 
+#define wOamA (&RAM8(0xc000))          /* what goes to the hardware's sprites each frame */
 #define wSpriteQueue (&RAM8(0xc200))   /* Y, X, sprite, flags */
+#define wBossSprites (&RAM8(0xc300))   /* how a boss's tiles make its sprites, 0x20 bytes each */
+#define wBossTiles (&RAM8(0xce00))     /* 32 tiles, copied to video RAM all the time */
 
-/* Sound, in RAM bank 1 */
-#define wSfxQueue (&mem.wram[1][0xf86])
-#define wSfxPitch (mem.wram[1][0xf8a])
+/* In RAM bank 1 */
+#define wPalette (&WRAM1(0xd000))      /* 8 palettes of 4 colors for the map, 8 for sprites */
+#define wSpritePalette (&WRAM1(0xd080))
+#define wFadedPalette (&WRAM1(0xd100))
+#define wMapBuffer (&WRAM1(0xd200))    /* the map around the screen: tile, attributes */
+#define wScreenBuffer (&WRAM1(0xda00))
 
 #define hFrame HIGH8(0xff91)
-#define hRamBank HIGH8(0xff96)
+#define hKeys HIGH8(0xff97)
+#define hKeysChanged HIGH8(0xff98)
+#define hKeysPressed HIGH8(0xff99)
+#define hKeysReleased HIGH8(0xff9a)
+#define hStatJump HIGH16(0xff9f)       /* what the STAT interrupt runs: effects that change by line */
+#define hRandom HIGH8(0xffa4)
 #define hSpriteQueueEnd HIGH8(0xffab)
+#define hSpriteQueueStart HIGH8(0xffac)
+#define hSpriteOrder HIGH8(0xffad)
 #define hShipKeys HIGH8(0xffae)
 #define hShipKeysPressed HIGH8(0xffaf)
+#define hHazeScrollY HIGH8(0xffba)
 #define hShipY HIGHBIG(0xffb2)
 #define hShipX HIGHBIG(0xffb4)
 
@@ -115,8 +187,12 @@ enum { WEAPON_LASER, WEAPON_SONIC, WEAPON_MISSILE, WEAPON_SINUS, WEAPON_FALLING_
 /* sound.c */
 enum {
     SFX_LOW_ARMOR = 0x05, SFX_EXTRA_LIFE = 0x0a, SFX_ITEM = 0x0b, SFX_ENEMY_DIES = 0x0f,
-    SFX_SHIP_HIT = 0x15, SFX_BOMB_GOES_OFF = 0x1e, SFX_BOMB_DROPPED = 0x1f
+    SFX_SHIP_HIT = 0x15, SFX_SHIP_EXPLODES = 0x17, SFX_BOSS_EXPLODES = 0x18, SFX_BOMB_GOES_OFF = 0x1e, SFX_BOMB_DROPPED = 0x1f
 };
 void PlaySfx(u8 sfx);
+void PlaySong(u8 song);
+void StopMusic(void);
+void InitSound(void);
+void UpdateSound(void);
 
 #endif

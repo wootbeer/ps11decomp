@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""Compares the C of game/ with the original: plays the start of each level and runs made-up scenes.
+"""Compares the C of game/ with the original: plays the start of each level, its bosses, and made-up scenes.
 
     python3 tools/compare.py [SCENES]     scenes for each of four runs, 20000 if not given
 
-Needs gamefiles/ps11.gbc and the test rig (rig/build.sh). About a minute on four cores.
+Needs gamefiles/ps11.gbc and the test rig (rig/build.sh). About a minute and a half on four cores.
 """
 import concurrent.futures
 import os
 import subprocess
 import sys
+
+import codemap
+import levels
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RIG = os.path.join(ROOT, "build", "rig", "rig")
@@ -29,6 +32,40 @@ def level_script(level):
     return "\n".join(lines) + "\n"
 
 
+def script_lines(rom, level):
+    """The lines of a level's script: address, and its items."""
+    bank, at = levels.level_record(rom, level)["script"]
+    lines, last = [], None
+    for time, item in levels.script(rom, level):
+        if time != last:
+            lines.append([])
+            last = time
+        lines[-1].append(item)
+    size = {"object": 9, "rows left": 3, "palette": 10}
+    result = []
+    for items in lines:
+        result.append((at, items))
+        at += 2 + sum(size.get(i[0], 1) for i in items)
+    return result
+
+
+def bosses_script(level, lines):
+    """To the mini boss, then to the boss and on into the next level."""
+    def goto(kind, value):
+        at = next(a for a, items in lines for i in items if i[0] == kind and i[1] == value)
+        return ["poke c1ce %02x" % (at & 255), "poke c1cf %02x" % (at >> 8), "poke c1d0 01"]
+
+    def fight(frames, step):
+        moves = ["%d BL" % step, "%d BR" % step, "%d BR" % step, "%d BL" % step, "4 S", "%d BU" % step, "6 S", "%d BD" % step]
+        return moves * (frames // (6 * step + 10))
+
+    mini = next(i[1] for _, items in lines for i in items if i[0] == "mini boss")
+    start = ["900 -", "10 S", "hold c1d4 %02x" % level, "300 -"] + ["10 S", "60 -"] * 5 + ["10 S", "500 -"]
+    start += ["hold c1da 03", "hold c1db 90", "hold c1d9 44"]
+    return "\n".join(start + goto("mini boss", mini) + fight(1800, 45) + goto("event", 0) + ["1000 B"]
+                     + fight(3600, 37) + ["1200 -"]) + "\n"
+
+
 def run(job):
     name, args = job
     covered = os.path.join(OUT, name + ".cov")
@@ -47,6 +84,15 @@ def main():
         with open(path, "w") as f:
             f.write(level_script(level))
         jobs.append(("level%d" % (level + 1), ["play", path]))
+        path = os.path.join(OUT, "bosses%d.txt" % (level + 1))
+        with open(path, "w") as f:
+            f.write(bosses_script(level, script_lines(codemap.read_rom(), level)))
+        jobs.append(("bosses%d" % (level + 1), ["play", path]))
+    lost = os.path.join(OUT, "lost.txt")
+    with open(lost, "w") as f:  # each ship, until the game is over
+        f.write("\n".join(["900 -", "10 S", "300 -"] + ["10 S", "60 -"] * 5 + ["10 S", "500 -", "poke c1da 02"]
+                          + ["poke c1db 00", "150 BL"] * 3 + ["400 -"]) + "\n")
+    jobs.append(("lost", ["play", lost]))
     intro = os.path.join(OUT, "intro.txt")
     with open(intro, "w") as f:
         f.write("900 -\n")
