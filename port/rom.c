@@ -163,7 +163,7 @@ static u8 *RomFromZip(const u8 *zip, size_t size)
         if (memcmp(e, "PK\1\2", 4)) continue;
         size_t packed = Le32(e + 20), header = Le32(e + 42);
         int method = e[10] | e[11] << 8;
-        if (Le32(e + 24) != ROM_SIZE || header + 30 > size || memcmp(zip + header, "PK\3\4", 4)) continue;
+        if (Le32(e + 24) != ROM_SIZE || header > size - 30 || memcmp(zip + header, "PK\3\4", 4)) continue;
         size_t data = header + 30 + (zip[header + 26] | zip[header + 27] << 8) + (zip[header + 28] | zip[header + 29] << 8);
         if (data > size || packed > size - data) continue;
         if (method == 0 && packed == ROM_SIZE) memcpy(rom, zip + data, ROM_SIZE);

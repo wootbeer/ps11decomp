@@ -95,10 +95,6 @@ static void HandleEvent(const SDL_Event *e)
     InputEvent(e);
     switch (e->type) {
     case SDL_EVENT_QUIT: Quit(0); break;
-    case SDL_EVENT_WILL_ENTER_BACKGROUND: /* Android may end the program without another word */
-        SaveSlot(LAST_SLOT);
-        SaveSettings();
-        break;
     case SDL_EVENT_KEY_DOWN:
         if (e->key.repeat) break;
         if (e->key.scancode == SDL_SCANCODE_AC_BACK) want_menu = true; /* is up again at once */
@@ -108,6 +104,18 @@ static void HandleEvent(const SDL_Event *e)
         }
         break;
     }
+}
+
+/* What can't wait until the events are read, or comes while the menu reads them. */
+static bool SDLCALL Watch(void *data, SDL_Event *e)
+{
+    (void)data;
+    if (e->type == SDL_EVENT_RENDER_DEVICE_RESET) LoseTextures();
+    if (e->type == SDL_EVENT_WILL_ENTER_BACKGROUND) { /* Android may end the program without another word */
+        SaveSlot(LAST_SLOT);
+        SaveSettings();
+    }
+    return true;
 }
 
 /* ---- The hardware the game sees ---- */
@@ -423,6 +431,7 @@ int main(int argc, char **argv)
     SDL_SetWindowMinimumSize(window, SCREEN_H, SCREEN_H);
     if (settings.full_screen) SDL_HideCursor();
     if (!OpenPicture(window, renderer)) Fail("the picture");
+    SDL_AddEventWatch(Watch, NULL);
 
     u8 *rom = rom_path ? LoadRom(rom_path) : FindRom();
     if (!rom && test.frames) { SDL_Log("no ROM"); Quit(2); }

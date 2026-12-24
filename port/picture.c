@@ -16,12 +16,32 @@ static int big_scale, mask_filter, mask_w, mask_h;
 static int picture_w = SCREEN_W, picture_h = SCREEN_H;
 static Uint32 rgb[MOST_H][WIDE_W];
 
+static bool MakeGameTexture(void)
+{
+    game = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, WIDE_W, MOST_H);
+    return game;
+}
+
 bool OpenPicture(SDL_Window *w, SDL_Renderer *r)
 {
     window = w;
     renderer = r;
-    game = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, WIDE_W, MOST_H);
-    return game;
+    return MakeGameTexture();
+}
+
+static bool lost;
+
+void LoseTextures(void) { lost = true; }
+
+static void MakeTexturesAgain(void)
+{
+    SDL_Texture **const all[] = {&turned, &game, &big, &mask};
+    lost = false;
+    for (int i = 0; i < 4; i++) {
+        if (*all[i]) SDL_DestroyTexture(*all[i]);
+        *all[i] = NULL;
+    }
+    if (MakeGameTexture()) SDL_UpdateTexture(game, NULL, rgb, sizeof rgb[0]); /* the menu shows the latest again */
 }
 
 void PictureShape(int *w, int *h)
@@ -34,6 +54,7 @@ void PictureShape(int *w, int *h)
 
 void StartScreen(void)
 {
+    if (lost) MakeTexturesAgain();
     if (!settings.turn) return;
     int w, h;
     SDL_GetCurrentRenderOutputSize(renderer, &w, &h);

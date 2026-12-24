@@ -58,6 +58,7 @@ float TouchHeight(void);                /* how much of an upright screen the but
 /* ---- picture.c ---- */
 /* All drawing is between these two, on a screen that is turned if the player wants it to be. */
 void StartScreen(void);
+void LoseTextures(void);                /* the graphics card forgot them: made again for the next frame */
 void ShowScreen(void);
 void ScreenPoint(float *x, float *y);   /* from the window to the turned screen, both 0 to 1 */
 void PictureShape(int *w, int *h);      /* of the window that shows it best */
