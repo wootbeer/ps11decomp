@@ -2,7 +2,7 @@
 #include "level.h"
 #include <string.h>
 
-enum { MINI_BOSSES = 0x4840, MINI_BOSS_SPRITE = 0x4f45, WAVE = 0x4800, ROUTINE_BOSS_PART = 0x4c64 };
+enum { ROUTINE_BOSS_PART = 0x4c64 };
 
 /* A step of its table: how long, and the routine that runs meanwhile. */
 static void SetStep(u8 step)
@@ -16,10 +16,10 @@ static void SetStep(u8 step)
 /* MiniBosses has for each: its palette, its hits, its steps. */
 void SpawnMiniBoss(void)
 {
-    const u8 *b = Rom(9, MINI_BOSSES + wMiniBoss * 4);
-    memcpy(wBossTiles, Rom(9, 0x4000 + wMiniBoss * 0x100), 0x100);
+    const u8 *b = Rom(9, ROM_MINI_BOSSES + wMiniBoss * 4);
+    memcpy(wBossTiles, Rom(9, ROM_MINI_BOSS_TILES + wMiniBoss * 0x100), 0x100);
     wBossSprites[0] = 8;
-    memcpy(wBossSprites + 1, Rom(9, MINI_BOSS_SPRITE), 0x20);
+    memcpy(wBossSprites + 1, Rom(9, ROM_MINI_BOSS_SPRITE), 0x20);
     for (int i = 0; i < 8; i++) wBossSprites[4 + i * 4] = b[0] | 8;
     wMiniBossWave = 0;
     wMiniBossSteps = RomWord(b + 2);
@@ -70,7 +70,7 @@ static void FireWide(void)
 }
 
 /* 64 steps of a sine, 0 to 0x1e. */
-static u8 Wave(u8 at) { return *Rom(9, WAVE + (at & 0x3f)); }
+static u8 Wave(u8 at) { return *Rom(9, ROM_MINI_BOSS_WAVE + (at & 0x3f)); }
 
 /* From side to side: step 2 goes right, step 3 left. */
 static void Sweep(bool right, bool aimed, bool wavy)
@@ -189,7 +189,6 @@ bool RunMiniBossStep(u16 addr)
 /* Explosions fly off it while the ship is repaired. */
 static void Explode(void)
 {
-    enum { EXPLOSION_SPEEDS = 0x50e0 };
     u8 step = wMiniBossStep;
     if (!(step & 3) && wArmor != ARMOR_FULL) {
         if (wArmor > ARMOR_FULL || wArmor + 0x13 >= ARMOR_FULL) {
@@ -207,7 +206,7 @@ static void Explode(void)
     }
     wMiniBossStep++;
     if (step & 1) return;
-    const u8 *speed = Rom(9, EXPLOSION_SPEEDS + (step >> 1 & 15) * 4);
+    const u8 *speed = Rom(9, ROM_MINI_BOSS_EXPLOSION_SPEEDS + (step >> 1 & 15) * 4);
     SpawnExplosion(wMiniBossX + 8, wMiniBossY + 8, RomWord(speed), RomWord(speed + 2));
 }
 

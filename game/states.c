@@ -42,7 +42,7 @@ static void StartWarp(void)
 {
     enum { STAT_WARP = 0x15ee };
     wAutopilot = 0x90;
-    wWarpLinePtr = 0x4000;
+    wWarpLinePtr = ROM_WARP_LINES;
     wWarpStep = 0;
     hStatJump = STAT_WARP;
     WriteIo(IO_LYC, 0);
@@ -54,7 +54,7 @@ void UpdateWarp(void)
     if (wWarpStep == WARP_STEPS) return;
     wWarpStep++;
     WriteIo(IO_LYC, 0);
-    wWarpLinePtr = 0x4000 + wWarpStep / 2 * WARP_LINES * 2;
+    wWarpLinePtr = ROM_WARP_LINES + wWarpStep / 2 * WARP_LINES * 2;
     if (wWarpStep == WARP_STEPS) hStatJump = STAT_WARP_END;
 }
 

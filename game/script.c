@@ -4,7 +4,7 @@
 /* An enemy of a script: type, Y, Y speed, X, X speed, parameter, the item it leaves. */
 static void ScriptEnemy(u8 type, const u8 *p)
 {
-    const u8 *t = Rom(0, 0x1461 + type * 8);
+    const u8 *t = Rom(0, ROM_OBJECT_TYPES + type * 8);
     Object *o = AllocObject(wEnemies);
     if (!o) return;
     SetBig(&o->y, (u8)(p[0] + 0x28) << 8);
@@ -26,7 +26,7 @@ static void ScriptEnemy(u8 type, const u8 *p)
 /* An event takes over from the script until it sets wScriptRunning again. */
 static void ScriptEvent(u8 event)
 {
-    const u8 *state = Rom(0, 0x00d7 + event * 4);
+    const u8 *state = Rom(0, ROM_EVENT_STATES + event * 4);
     wStateFunc = RomWord(state);
     wStateBank = RomWord(state + 2);
     wScriptRunning = 0;

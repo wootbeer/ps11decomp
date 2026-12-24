@@ -58,7 +58,7 @@ static bool Item_Update(Object *o)
     }
     o->timer = (o->timer - 1) & 0x3f;
     if (!o->timer) { /* and changes into the next kind */
-        const u8 *pair = Rom(2, 0x553a);
+        const u8 *pair = Rom(2, ROM_NEXT_ITEM);
         while (pair[0] != o->sprite) pair += 2;
         o->sprite = pair[1];
     }
@@ -169,7 +169,7 @@ static bool Enemy_DiveAndAim(Object *o)
 static void TurretFire(Object *o)
 {
     if (--o->timer & 0x3f) return;
-    const u8 *aim = Rom(2, 0x5002); /* sprite, X speed, Y speed */
+    const u8 *aim = Rom(2, ROM_TURRET_AIM); /* sprite, X speed, Y speed */
     while (aim[0] != o->sprite) aim += 5;
     SpawnEnemyShot(o->x.hi + 2, o->y.hi + 6, RomWord(aim + 1), RomWord(aim + 3));
 }
@@ -257,10 +257,10 @@ static bool FollowPath(Object *o, u16 path)
     return OffBottomOrTop(o);
 }
 
-static bool Enemy_PathA(Object *o) { return FollowPath(o, 0x545c); }
-static bool Enemy_PathB(Object *o) { return FollowPath(o, 0x5484); }
-static bool Enemy_PathC(Object *o) { return FollowPath(o, 0x55a8); }
-static bool Enemy_PathD(Object *o) { return FollowPath(o, 0x55d0); }
+static bool Enemy_PathA(Object *o) { return FollowPath(o, ROM_PATH_A); }
+static bool Enemy_PathB(Object *o) { return FollowPath(o, ROM_PATH_B); }
+static bool Enemy_PathC(Object *o) { return FollowPath(o, ROM_PATH_C); }
+static bool Enemy_PathD(Object *o) { return FollowPath(o, ROM_PATH_D); }
 
 static bool Enemy_SwingSide(Object *o)
 {

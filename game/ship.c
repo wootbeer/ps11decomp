@@ -1,7 +1,5 @@
 #include "objects.h"
 
-/* For each weapon, each power's volley. */
-enum { WEAPONS = 0x4575 };
 /* What steers the ship in play: Player_ReadInput. */
 enum { PLAYER_READ_INPUT = 0x5c0b };
 
@@ -40,7 +38,7 @@ void FireWeapon(void)
 {
     if (wReloadTimer) return;
     u8 weapon = wWeapon >> 4, power = wWeapon & 15;
-    const u8 *p = Rom(1, RomWord(Rom(1, WEAPONS + weapon * 2)));
+    const u8 *p = Rom(1, RomWord(Rom(1, ROM_WEAPONS + weapon * 2)));
     p = Rom(1, RomWord(p + power * 2));
 
     if (!wBombFlash && !wBombTimer) PlaySfx(p[0]);

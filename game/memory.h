@@ -5,6 +5,7 @@
 #ifndef PS11_MEMORY_H
 #define PS11_MEMORY_H
 
+#include "rom.h"
 #include <stdbool.h>
 #include <stdint.h>
 

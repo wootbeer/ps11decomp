@@ -265,10 +265,9 @@ static void StartTimer(u8 *timer, u8 frames)
 
 static void Boss1Fight(void)
 {
-    enum { PATH_Y = 0x7328, PATH_X = 0x7348 };
-    wScrollX = *Rom(0x15, PATH_X + (++wPhaseX >> 1 & 0x3f)) - 0x18;
+    wScrollX = *Rom(0x15, ROM_BOSS1_PATH_X + (++wPhaseX >> 1 & 0x3f)) - 0x18;
     wBossX = -wScrollX;
-    wScrollY = *Rom(0x15, PATH_Y + (--wPhaseY >> 3 & 0x1f)) - 0x10;
+    wScrollY = *Rom(0x15, ROM_BOSS1_PATH_Y + (--wPhaseY >> 3 & 0x1f)) - 0x10;
     wBossY = -wScrollY;
     Object *o = ObjectAt(*PART(0xc524));
     o->x.hi = wBossX + 0x5c;
@@ -290,7 +289,7 @@ static void Boss1Fight(void)
 
 static void FlyAround(u8 bank, u8 speed, u8 x, u8 y)
 {
-    enum { PATH = 0x7ae0 }; /* the same place for both */
+    enum { PATH = ROM_BOSS2_PATH }; /* and ROM_BOSS8_PATH: the same place in another bank */
     wPhaseX += speed;
     wBossX = *Rom(bank, PATH + (wPhaseX >> 1 & 0x3f)) + x;
     wPhaseY += speed;
@@ -344,10 +343,9 @@ static void Boss2Fight(void)
 /* Three pairs of guns in turn. */
 static void Boss8Aim(void)
 {
-    enum { GUNS = 0x7e69 };
     int pair = hFrame >> 4 & 3;
     if (hFrame & 15 || !pair) return;
-    const u8 *gun = Rom(5, GUNS + (pair - 1) * 4);
+    const u8 *gun = Rom(5, ROM_BOSS8_GUNS + (pair - 1) * 4);
     AimFrom(gun[0], gun[1]);
     AimFrom(gun[2], gun[3]);
 }
@@ -487,12 +485,11 @@ static void UpdateGun(u16 slot, u8 tile, u8 bank, const u16 pictures[5])
 
 static void Boss5Move(void)
 {
-    enum { PATH = 0x7910 };
     static const struct { u16 slot; u8 x; } parts[5] = {
         {0xc52a, 0x68}, {0xc522, 0x60}, {0xc524, 0x68}, {0xc526, 0x70}, {0xc528, 0x78}
     };
     wScrollY = 0;
-    wScrollX = *Rom(0x0d, PATH + (++wPhaseX >> 2 & 0x1f));
+    wScrollX = *Rom(0x0d, ROM_BOSS5_PATH + (++wPhaseX >> 2 & 0x1f));
     wBossX = -wScrollX;
     for (int i = 0; i < 5; i++) {
         Object *o = ObjectAt(RAM16(parts[i].slot));
@@ -518,18 +515,17 @@ static void Boss5Fight(void)
         return;
     }
     WaitVBlank();
-    CopyBlocks(0, 0x9000, Rom(6, 0x7900 + wBoss5Lives * 0x100), 16);
+    CopyBlocks(0, 0x9000, Rom(6, ROM_BOSS5_CORE_TILES + wBoss5Lives * 0x100), 16);
 }
 
 static void Boss7Fight(void)
 {
-    enum { PATH_Y = 0x7910, PATH_X = 0x7930 };
     static const u16 pictures[5] = {0x7870, 0x7870, 0x7890, 0x78b0, 0x78d0};
     for (int i = 0; i < 4; i++) UpdateGun(0xc52a + i * 2, 6 + i * 2, 8, pictures);
 
-    wScrollX = *Rom(8, PATH_X + (++wPhaseX >> 1 & 0x3f)) - 0x18;
+    wScrollX = *Rom(8, ROM_BOSS7_PATH_X + (++wPhaseX >> 1 & 0x3f)) - 0x18;
     wBossX = -wScrollX;
-    wScrollY = *Rom(8, PATH_Y + (--wPhaseY >> 3 & 0x1f));
+    wScrollY = *Rom(8, ROM_BOSS7_PATH_Y + (--wPhaseY >> 3 & 0x1f));
     wBossY = -wScrollY;
     MoveParts(0xc524, 7);
 

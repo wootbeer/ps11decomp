@@ -3,10 +3,10 @@
 #include "level.h"
 #include <string.h>
 
-enum { STORY_BANK = 0x1a, STORY_PAGES = 0x6387, ENDING = 11 };
+enum { STORY_BANK = 0x1a, ENDING = 11 };
 enum { STORY_MAP, STORY_TILES, STORY_COLORS, STORY_SPRITES };
 
-static u16 StoryPointer(int which) { return RomWord(Rom(STORY_BANK, STORY_PAGES + wStoryPage * 8 + which * 2)); }
+static u16 StoryPointer(int which) { return RomWord(Rom(STORY_BANK, ROM_STORY_PAGES + wStoryPage * 8 + which * 2)); }
 
 static void ClearSprites(void) { memset(wOamA, 0, 0xa0); }
 

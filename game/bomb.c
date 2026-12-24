@@ -2,7 +2,7 @@
 
 /* The blast is drawn on the window's map a bit each frame while the bomb falls, from a big
  * picture in the ROM; which part depends on where the ship is. */
-enum { BLAST_GFX = 0x42c9, FLASH_COLORS = 0x4209, FLASH_PALETTES = 3 };
+enum { FLASH_PALETTES = 3 };
 
 static u8 BlastColumn(u8 x) { return ((s8)(0x2c - x) >> 3) + 0x10; }
 
@@ -12,7 +12,7 @@ const u8 *BlastTile(int row, int column)
     enum { ROW_TILES = 20 };
     column += BlastColumn(wBombX);
     if (column < 0 || column >= ROW_TILES) column = 0; /* an empty one */
-    return Rom(1, BLAST_GFX + (row * ROW_TILES + column) * 2);
+    return Rom(1, ROM_BLAST_MAP + (row * ROW_TILES + column) * 2);
 }
 
 void DropBomb(void)
@@ -23,7 +23,7 @@ void DropBomb(void)
     PlaySfx(SFX_BOMB_DROPPED);
     wBombTimer = 0x28;
     wBombX = hShipX.hi;
-    wBombGfxSrc = BLAST_GFX + BlastColumn(wBombX) * 2;
+    wBombGfxSrc = ROM_BLAST_MAP + BlastColumn(wBombX) * 2;
     wBombGfxDest = 0x9c10;
     wBombY = hShipY.hi - 0x20;
     wBombFlashScrollY = 0x60 - wBombY;
@@ -72,7 +72,7 @@ void BombFlash(void)
         WriteIo(IO_LCDC, ReadIo(IO_LCDC) | 0x08);
         u8 frame = wFlashFrame + 1;
         if (frame != 15) wFlashFrame = frame;
-        colors = Rom(1, FLASH_COLORS + frame / 2 * FLASH_PALETTES * 8);
+        colors = Rom(1, ROM_BLAST_COLORS + frame / 2 * FLASH_PALETTES * 8);
     } else {
         WriteIo(IO_SCY, wScrollY);
         WriteIo(IO_SCX, wScrollX);

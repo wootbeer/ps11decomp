@@ -15,7 +15,7 @@ void LoadLevelTiles(void)
 /* Some levels have more tiles: a count, where, the video bank, and the tiles, two a frame. */
 void LoadLevelExtras(void)
 {
-    const u8 *p = Rom(1, RomWord(Rom(1, 0x48c3 + wLevel * 2)));
+    const u8 *p = Rom(1, RomWord(Rom(1, ROM_LEVEL_EXTRA_TILES + wLevel * 2)));
     while (*p) {
         int pairs = (p[0] + 1) / 2;
         u16 dest = 0x8000 + p[1] * 16;
@@ -48,7 +48,7 @@ static void ShowRows(u16 dest, const u8 *tiles, int width)
 static void DrawStatusBarFrame(void)
 {
     enum { ROWS = 18, WIDTH = 5 };
-    const u8 *p = Rom(1, 0x4481);
+    const u8 *p = Rom(1, ROM_STATUS_BAR_MAP);
     for (int row = 0; row < ROWS; row++, p += WIDTH * 2) memcpy(wMapBuffer + row * ROW_TILES * 2, p, WIDTH * 2);
     WaitVBlank();
     ShowRows(0x9c00, wMapBuffer, ROW_TILES);
@@ -91,11 +91,11 @@ void LoadLevel(void)
     /* The sprites' tiles. */
     WaitVBlank();
     WaitVBlank();
-    CopyBlocks(1, 0x8800, Rom(1, 0x7000), 0x19);
+    CopyBlocks(1, 0x8800, Rom(1, ROM_STATUS_BAR_TILES), 0x19);
     WaitVBlank();
     WaitVBlank();
-    CopyBlocks(1, 0x8990, Rom(1, 0x7190), 0x67);
-    const u8 *p = CopyBlocksInFrames(0, 0x8000, Rom(1, 0x6000), 2);
+    CopyBlocks(1, 0x8990, Rom(1, ROM_MORE_SPRITE_TILES), 0x67);
+    const u8 *p = CopyBlocksInFrames(0, 0x8000, Rom(1, ROM_SPRITE_TILES), 2);
     WaitVBlank();
     CopyBlocksInFrames(1, 0x8000, p, 2);
 }

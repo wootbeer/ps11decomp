@@ -23,9 +23,9 @@ static void LoadMenuMap(u16 title, u16 menus, u8 menu)
 void DrawMenu(u8 menu)
 {
     enum { DIGITS = 0x7a };
-    LoadMenuMap(0x56e0, 0x5920, menu);
+    LoadMenuMap(ROM_TITLE_ATTRS, ROM_MENU_ATTRS, menu);
     ShowBuffer(1);
-    LoadMenuMap(0x5040, 0x5280, menu);
+    LoadMenuMap(ROM_TITLE_MAP, ROM_MENU_MAPS, menu);
     if (menu >= ITEM_SONG && menu != MENU_PASSWORD) {
         wScreenBuffer[0x1ad] = DIGITS + wStartLives;
         wScreenBuffer[0x18f] = DIGITS + (wSongChoice >> 4);
@@ -63,7 +63,7 @@ static bool CheckPassword(void)
 
 static void DrawCursor(void)
 {
-    const u8 *place = Rom(TITLE_BANK, 0x5dc0 + wCursor * 2);
+    const u8 *place = Rom(TITLE_BANK, ROM_PASSWORD_CURSOR_PLACES + wCursor * 2);
     u8 tile = wCursorFrame >> 3 & 3;
     const u8 sprites[8] = {place[1], place[0], tile, 0, place[1] + 0x10, place[0], tile, 0x40};
     memcpy(wOamA, sprites, sizeof sprites);
@@ -188,16 +188,16 @@ void TitleScreen(void)
     wSongChoice = 0;
     wCheatSelect = 0;
     wCheatB = 0;
-    CopyBlocksInFrames(0, 0x8000, Rom(TITLE_BANK, 0x5000), 2);
-    const u8 *p = CopyBlocksInFrames(0, 0x9000, Rom(TITLE_BANK, 0x4000), 2);
+    CopyBlocksInFrames(0, 0x8000, Rom(TITLE_BANK, ROM_TITLE_SPRITE_TILES), 2);
+    const u8 *p = CopyBlocksInFrames(0, 0x9000, Rom(TITLE_BANK, ROM_TITLE_TILES), 2);
     p = CopyBlocksInFrames(0, 0x8800, p, 2);
     CopyBlocksInFrames(1, 0x9000, p, 2);
-    memcpy(wScreenBuffer, Rom(TITLE_BANK, 0x56e0), 0x400);
+    memcpy(wScreenBuffer, Rom(TITLE_BANK, ROM_TITLE_ATTRS), 0x400);
     ShowBuffer(1);
-    memcpy(wScreenBuffer, Rom(TITLE_BANK, 0x5040), 0x400);
+    memcpy(wScreenBuffer, Rom(TITLE_BANK, ROM_TITLE_MAP), 0x400);
     ShowBuffer(0);
-    memcpy(wPalette, Rom(TITLE_BANK, 0x5d80), 0x40);
-    memcpy(wPalette + 0x40, Rom(TITLE_BANK, 0x5dc8), 0x40);
+    memcpy(wPalette, Rom(TITLE_BANK, ROM_TITLE_COLORS), 0x40);
+    memcpy(wPalette + 0x40, Rom(TITLE_BANK, ROM_TITLE_SPRITE_COLORS), 0x40);
     FadeIn();
     wFadeMusic = 0xff;
     wMenuItem = ITEM_NEW_GAME;

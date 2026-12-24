@@ -9,7 +9,7 @@ void LoadLevelRecord(u8 level)
     wRowsLeft = 0xffff;
     wMapScrolling = 0xff;
 
-    const u8 *r = Rom(1, 0x5b6b + level * 20);
+    const u8 *r = Rom(1, ROM_LEVELS + level * 20);
     wScrollY = wScrollX = 0;
     wBombTimer = 0;
     wFlashFrame = 0;
@@ -28,7 +28,7 @@ void LoadLevelRecord(u8 level)
     wLevelPalettePtr = RomWord(r + 18);
     wMapColumnDest = 0x9a5f;
     wMapColumnSrc = 0xd6bf;
-    memcpy(wSpritePalette + 0x40, Rom(1, 0x4535), 0x40);
+    memcpy(wSpritePalette + 0x40, Rom(1, ROM_SPRITE_COLORS), 0x40);
     hShipY.hi = 0x64;
     hShipX.hi = 0x30;
 }
@@ -53,7 +53,7 @@ void StartMapScroll(void)
 /* Water and leaves: four pictures of four tiles in turn. */
 static void AnimateTiles(u16 dest)
 {
-    CopyBlocks(0, dest, Rom(1, 0x77e0 + (hFrame & 0x30) * 4), 4);
+    CopyBlocks(0, dest, Rom(1, ROM_WATER_TILES + (hFrame & 0x30) * 4), 4);
 }
 
 static void RunLevelUpdate(void)
@@ -134,7 +134,7 @@ static void UpdateMap(void)
 
 void StartLevel(void)
 {
-    enum { LEVEL_UPDATES = 0x52ab, VOLCANO = 4 };
+    enum { VOLCANO = 4 };
     wBossIntro = 0;
     wLevelDone = 0;
     wMiniBoss = 0xff;
@@ -143,7 +143,7 @@ void StartLevel(void)
     WriteIo(IO_WX, 0x7f);
     WriteIo(IO_LCDC, 0xe7);
     WriteIo(IO_STAT, 0x40);
-    wLevelUpdateFunc = RomWord(Rom(1, LEVEL_UPDATES + wLevel * 2));
+    wLevelUpdateFunc = RomWord(Rom(1, ROM_LEVEL_UPDATES + wLevel * 2));
     LoadLevel();
     LoadLevelExtras();
     hShipKeys = hShipKeysPressed = 0;

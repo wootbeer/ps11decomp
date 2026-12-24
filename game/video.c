@@ -61,7 +61,7 @@ void WritePalettes(const u8 *colors)
 /* Level 0 is black (or white), 31 the palette as it is. The table has the 32 shades of each level. */
 static void FadePalettes(u8 level, bool white)
 {
-    const u8 *shades = Rom(4, 0x4000 + level * 32);
+    const u8 *shades = Rom(4, ROM_FADE_SHADES + level * 32);
     for (int i = 0; i < 0x80; i += 2) {
         u16 color = wPalette[i] | wPalette[i + 1] << 8, faded = 0;
         for (int shift = 0; shift < 15; shift += 5) {
@@ -104,10 +104,10 @@ void SetStatForFrame(void)
 
 /* ---- Sprites ---- */
 
-enum { OAM_SIZE = 0xa0, SPRITE_DEFS = 0x4400 };
+enum { OAM_SIZE = 0xa0 };
 
 /* How a sprite is made of tiles: their number, then Y, X, tile, attributes of each. */
-static const u8 *SpriteDef(u8 sprite) { return At(4, RomWord(Rom(4, SPRITE_DEFS + sprite * 2))); }
+static const u8 *SpriteDef(u8 sprite) { return At(4, RomWord(Rom(4, ROM_SPRITES + sprite * 2))); }
 
 static u8 *PutSprite(u8 *oam, const u8 *queued, const u8 *def)
 {

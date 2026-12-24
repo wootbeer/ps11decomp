@@ -617,3 +617,225 @@ ffba hHazeScrollY
 1e:4c98 SilenceFreeChannels
 1e:4cf2 StopMusic
 1e:4d51 ResumeMusic
+
+# --- routines: the last ones
+00:00ff LineNothing ; the line interrupt with nothing to do
+00:161d EmptyInterrupt
+00:1c83 MusicPanUnused
+01:4ef5 NothingUnused
+01:56d3 ShowScrollUnused
+01:5b69 Player_EndLevel ; as wPlayerFunc it would end the level; nothing sets it
+
+# --- data: the levels
+12:4000 DesertMap ; 16 tiles a row, tile and attributes, from the bottom up
+0c:7500 DesertScript ; docs/NOTES.md says how it is written
+0e:5fed DesertUnused ; a pointer of Levels that nothing reads
+0b:6000 DesertTiles
+1f:5de7 DesertColors ; 8 palettes
+01:4d85 DesertExtraTiles ; a count, where, the video bank, the tiles; up to a count of 0
+13:4000 BadlandsMap
+02:60ba BadlandsScript
+0b:5fe3 BadlandsUnused
+08:6000 BadlandsTiles
+1f:5d27 BadlandsColors
+01:48d9 NoExtraTiles
+16:4000 ForestMap
+0d:4000 ForestScript
+0e:7fec ForestUnused
+0c:6000 ForestTiles
+1f:5e27 ForestColors
+01:4b6e ForestExtraTiles
+0f:4000 JungleMap
+0e:4000 JungleScript
+01:7ff3 JungleUnused
+03:6800 JungleTiles
+15:7fb6 JungleColors
+14:4000 VolcanoMap
+04:5d28 VolcanoScript
+0b:5fef VolcanoUnused
+09:6000 VolcanoTiles
+1f:5d67 VolcanoColors
+01:4c3b VolcanoExtraTiles
+11:4000 GlacierMap
+0d:56b9 GlacierScript
+0e:5fe1 GlacierUnused
+0a:6000 GlacierTiles
+1f:5da7 GlacierColors
+01:4aa7 GlacierExtraTiles
+15:4000 SpaceMap
+04:4d47 SpaceScript
+09:5feb SpaceUnused
+04:6800 SpaceTiles
+1f:5ce7 SpaceColors
+17:4000 CepheiMap
+06:62fc CepheiScript
+10:7fef CepheiUnused
+0d:6000 CepheiTiles
+1f:5e67 CepheiColors
+01:48da CepheiExtraTiles
+01:48c3 LevelExtraTiles ; a pointer for each level
+01:4535 SpriteColors
+01:4481 StatusBarMap ; 5 tiles a row, tile and attributes
+01:6000 SpriteTiles
+01:7000 StatusBarTiles
+01:7190 MoreSpriteTiles
+01:77e0 WaterTiles ; four pictures of four tiles
+01:4209 BlastColors
+01:42c9 BlastMap ; 20 tiles a row
+
+# --- data: weapons and enemies
+01:4575 Weapons ; for each weapon a table of its powers
+01:459d LaserPowers ; for each power a volley: sound, reload, delay, count, shots
+01:45a7 SonicPowers
+01:457f MissilePowers
+01:4589 SinusPowers
+01:4593 FallingFlamePowers
+02:4000 RandomWeaponItems ; 256 sprites, by hFrame
+02:5002 TurretAim ; sprite, X speed, Y speed
+02:545c PathA ; ten legs: X speed, Y speed
+02:5484 PathB
+02:55a8 PathC
+02:55d0 PathD
+02:553a NextItem ; pairs: a sprite and the one it changes into
+
+# --- data: sprites and shades
+04:4000 FadeShades ; 32 levels of 32 shades
+04:4400 Sprites ; pointers; a count, then Y, X, tile, attributes of each
+
+# --- data: mini bosses
+09:4000 MiniBossTiles ; 0x100 bytes each
+09:4800 MiniBossWave ; 64 steps of a sine
+09:4f45 MiniBossSprite
+09:50e0 MiniBossExplosionSpeeds
+
+# --- data: bosses
+15:7308 Boss1SpriteTiles
+10:7443 Boss1Map ; 32 by 32 tiles, then attributes
+0b:7100 Boss1Tiles
+15:7388 Boss1Colors
+12:7a20 Boss2SpriteTiles
+12:7220 Boss2Map
+0e:7100 Boss2Tiles
+12:7b20 Boss2Colors
+0f:7900 Boss3SpriteTiles
+0e:547d Boss3Map
+0a:7100 Boss3Tiles
+0f:7a00 Boss3Colors
+14:76e0 Boss4SpriteTiles
+11:7380 Boss4Map
+0c:7100 Boss4Tiles
+14:7780 Boss4Colors
+0d:7810 Boss5SpriteTiles
+09:7800 Boss5Map
+06:7100 Boss5Tiles
+0d:7930 Boss5Colors
+0c:5a53 Boss6SpriteTiles
+13:6f40 Boss6Map
+0f:7100 Boss6Tiles
+0c:5b73 Boss6Colors
+08:7810 Boss7SpriteTiles
+13:7740 Boss7Map
+0e:6000 Boss7Tiles
+08:7970 Boss7Colors
+05:79c0 Boss8SpriteTiles
+14:6ee0 Boss8Map
+0a:4000 Boss8Tiles
+05:7b20 Boss8Colors
+15:7328 Boss1PathY
+15:7348 Boss1PathX
+12:7ae0 Boss2Path
+05:7ae0 Boss8Path
+05:7e69 Boss8Guns
+0d:7910 Boss5Path
+08:7910 Boss7PathY
+08:7930 Boss7PathX
+06:7900 Boss5CoreTiles
+18:4000 WarpLines ; for every second line of each frame: Y, X
+
+# --- data: screens
+00:0150 SunsoftMap ; 20 tiles a row, tile and attributes
+00:0448 SunsoftTiles
+00:0c48 SunsoftColors
+00:0d4d ParagonMap
+00:101d ParagonColors
+03:4000 ParagonTiles
+06:4000 TitleTiles
+06:5000 TitleSpriteTiles
+06:5040 TitleMap
+06:5280 MenuMaps ; 5 rows for each item
+06:56e0 TitleAttrs
+06:5920 MenuAttrs
+06:5d80 TitleColors
+06:5dc0 PasswordCursorPlaces ; X, Y
+06:5dc8 TitleSpriteColors
+01:4000 BlankColors
+05:4000 FontTiles
+05:4b00 CreditsFirstMap
+05:4f00 CreditsMap ; 32 tiles a row
+05:6260 CreditsFirstAttrs
+05:6660 CreditsAttrs
+1d:61d7 CreditsColors
+0e:4a62 BriefingColors
+0e:4a72 Briefings ; a pointer for each level
+0e:4a82 DesertBriefing ; 7 rows of 20 tiles, then attributes
+0e:4b9a BadlandsBriefing
+0e:4cb2 ForestBriefing
+0e:4dca JungleBriefing
+0e:4ee2 VolcanoBriefing
+0e:4ffa GlacierBriefing
+0e:5112 SpaceBriefing
+0e:522a CepheiBriefing
+02:7000 ContinueTiles
+02:7b50 ContinueMap
+02:7e20 ContinueColors
+1a:6387 StoryPages ; for each page: map, tiles, palettes, sprites
+1a:4180 StoryMap0
+1a:4450 StoryMap1
+1a:4720 StoryMap2
+1a:49f0 StoryMap3
+1a:4cc0 StoryMap4
+1a:4f90 StoryMap5
+1a:5260 StoryMap6
+1a:5530 StoryMap7
+1a:5800 StoryMap8
+1a:5ad0 StoryMap9
+1a:5da0 StoryMap10
+1a:6070 StoryMap11
+07:4000 StoryTiles
+07:6000 ForestBaseTiles
+08:4000 EndingTiles
+1a:4000 StoryColors
+1a:4080 ForestBaseColors
+1a:4100 EndingColors
+1a:6341 StorySprites
+1a:6340 NoStorySprites
+1a:6366 EndingSprites
+
+# --- data: sound
+10:6587 SongTitleInstruments
+10:4000 SongTitleOrder ; patterns: pointer, bank
+0b:5fad SongDesertInstruments
+0b:4000 SongDesertOrder
+0d:567b SongBadlandsInstruments
+0d:4b66 SongBadlandsOrder
+0e:7d9b SongJungleInstruments
+0e:7900 SongJungleOrder
+19:6763 SongForestInstruments
+19:4000 SongForestOrder
+0a:7fb9 SongVolcanoInstruments
+0a:7900 SongVolcanoOrder
+09:5fb9 SongGlacierInstruments
+09:5197 SongGlacierOrder
+0c:59ef SongSpaceInstruments
+0c:4e2a SongSpaceOrder
+0a:5e0f SongCepheiInstruments
+0a:5000 SongCepheiOrder
+0c:4df2 SongStoryInstruments
+0c:4000 SongStoryOrder
+03:647d SongBossInstruments
+03:4a00 SongBossOrder
+01:7fb5 SongUnusedInstruments
+01:79e0 SongUnusedOrder
+00:3f70 Notes
+10:7343 SoundEffects ; 4 pointers for each: a program a channel
+00:16a3 NoSound

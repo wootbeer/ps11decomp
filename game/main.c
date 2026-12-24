@@ -88,7 +88,7 @@ static void StartSound(void)
 {
     InitSound();
     wSfxBank = 0x10;
-    wSfxTable = 0x7343;
+    wSfxTable = ROM_SOUND_EFFECTS;
 }
 
 /* From after ClearMemory. */
@@ -101,8 +101,8 @@ void Main(void)
     ShowSunsoftLogo();
     ShowParagonLogo();
     WriteIo(IO_LCDC, 0x81);
-    memcpy(wPalette, Rom(1, 0x4000), 0x40);
-    memcpy(wSpritePalette, Rom(1, 0x4000), 0x40);
+    memcpy(wPalette, Rom(1, ROM_BLANK_COLORS), 0x40);
+    memcpy(wSpritePalette, Rom(1, ROM_BLANK_COLORS), 0x40);
     wLevel = 0;
     wStartLives = 4;
     TitleScreen();

@@ -6,7 +6,7 @@
 #include "memory.h"
 
 enum { CHANNELS = 4, WAVE_CHANNEL = 2, NOISE_CHANNEL = 3 };
-enum { NOTES = 0x3f70, LAST_NOTE = 0x47, SONGS = 0x161e, SFX_NOTHING = 0x16a3 /* an "end" */ };
+enum { LAST_NOTE = 0x47, SFX_NOTHING = ROM_NO_SOUND /* an "end" */ };
 
 #pragma pack(push, 1)
 typedef struct {
@@ -51,7 +51,7 @@ _Static_assert(sizeof(SoundMemory) == 0x64, "laid out as the original's");
 static void SetReg(int channel, int reg, u8 value) { WriteIo(IO_NR10 + channel * 5 + reg, value); }
 
 /* The table is at the end of its page, and the original only adds to the low byte. */
-static const u8 *NoteFreq(u8 note) { return Rom(0, (NOTES & 0xff00) | (u8)(NOTES + note * 2)); }
+static const u8 *NoteFreq(u8 note) { return Rom(0, (ROM_NOTES & 0xff00) | (u8)(ROM_NOTES + note * 2)); }
 
 /* Puts a sound effect in the first free place of the queue; it is lost if there is none. */
 void PlaySfx(u8 sfx)
@@ -103,7 +103,7 @@ void InitSound(void)
 /* A song: the bank and address of its instruments, then its own. */
 void PlaySong(u8 song)
 {
-    const u8 *s = Rom(0, SONGS + song * 8);
+    const u8 *s = Rom(0, ROM_SONGS + song * 8);
     snd->instrumentsBank.v = RomWord(s);
     snd->instruments.v = RomWord(s + 2);
     u8 bank = s[4];

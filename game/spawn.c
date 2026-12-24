@@ -4,7 +4,7 @@
 /* An enemy of ObjectTypes: height, width, sprite, hits, score, routine, flags. */
 void SpawnEnemy(u8 type, u8 x, u8 y, u8 param)
 {
-    const u8 *t = Rom(0, 0x1461 + type * 8);
+    const u8 *t = Rom(0, ROM_OBJECT_TYPES + type * 8);
     Object *o = AllocObject(wEnemies);
     if (!o) return;
     o->height = t[0];
@@ -49,7 +49,7 @@ void SpawnItem(const Object *enemy)
     SetBig(&o->x, enemy->x.hi << 8);
     o->xSpeed = enemy->xSpeed;
     switch (enemy->flags & OBJ_ITEM) {
-    case 1: o->sprite = *Rom(2, 0x4000 + hFrame); break; /* any weapon */
+    case 1: o->sprite = *Rom(2, ROM_RANDOM_WEAPON_ITEMS + hFrame); break; /* any weapon */
     case 2: o->sprite = SPRITE_ITEM_BOMB; break;
     default: o->sprite = SPRITE_ITEM_LIFE; break;
     }
@@ -107,7 +107,7 @@ const u8 *PlaceShot(Object *o, const u8 *shot, u8 x, u8 y)
 /* A pattern: the sound, the number of shots, the shots. */
 void EnemyFire(u8 pattern, u8 x, u8 y)
 {
-    const u8 *p = Rom(2, RomWord(Rom(2, 0x4104 + pattern * 2)));
+    const u8 *p = Rom(2, RomWord(Rom(2, ROM_ENEMY_FIRE_PATTERNS + pattern * 2)));
     if (!wBombFlash && !wBombTimer) PlaySfx(p[0]);
     int count = p[1];
     p += 2;

@@ -97,7 +97,7 @@ void ClearMemory(u8 a, u8 d, u8 e);
 void Main(void);
 void PlayFromLevel(u8 level, u8 lives);
 void ResumeLevel(void);
-#define PASSWORDS Rom(0, 0x15b9) /* 2 bytes a level */
+#define PASSWORDS Rom(0, ROM_LEVEL_PASSWORDS) /* 2 bytes a level */
 void NewGame(void);
 
 /* input.c */

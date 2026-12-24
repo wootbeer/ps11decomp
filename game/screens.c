@@ -46,23 +46,23 @@ void ShowSunsoftLogo(void)
     }
     memset(Vram(0, 0x9800), 0, 0x400);
     memset(Vram(1, 0x9800), 2, 0x400);
-    ShowLogoMap(Rom(0, 0x0150), false);
-    memcpy(Vram(0, 0x8000), Rom(0, 0x0448), 0x1000); /* more than there are: the rest is code */
-    ShowLogo(Rom(0, 0x0c48), 8, 8);
+    ShowLogoMap(Rom(0, ROM_SUNSOFT_MAP), false);
+    memcpy(Vram(0, 0x8000), Rom(0, ROM_SUNSOFT_TILES), 0x1000); /* more than there are: the rest is code */
+    ShowLogo(Rom(0, ROM_SUNSOFT_COLORS), 8, 8);
 }
 
 void ShowParagonLogo(void)
 {
-    ShowLogoMap(Rom(0, 0x0d4d), true);
-    CopyBlocksInFrames(0, 0x8000, Rom(3, 0x4000), 4);
-    ShowLogo(Rom(0, 0x101d), 0, 0);
+    ShowLogoMap(Rom(0, ROM_PARAGON_MAP), true);
+    CopyBlocksInFrames(0, 0x8000, Rom(3, ROM_PARAGON_TILES), 4);
+    ShowLogo(Rom(0, ROM_PARAGON_COLORS), 0, 0);
 }
 
 /* ---- Before a level: MISSION and its number ---- */
 
 static void LoadFont(void)
 {
-    const u8 *p = CopyBlocksInFrames(0, 0x9000, Rom(5, 0x4000), 2);
+    const u8 *p = CopyBlocksInFrames(0, 0x9000, Rom(5, ROM_FONT_TILES), 2);
     CopyBlocksInFrames(0, 0x8800, p, 2);
 }
 
@@ -81,7 +81,7 @@ void BriefingScreen(void)
 {
     enum { FIRST_LINE = 0x28, LAST_LINE = 0x74, STAT_STRETCH = 0x15c9, STAT_SQUASH = 0x15d6, STAT_DONE = 0x15d5 };
     LoadFont();
-    const u8 *p = Rom(0x0e, RomWord(Rom(0x0e, 0x4a72 + wLevel * 2)));
+    const u8 *p = Rom(0x0e, RomWord(Rom(0x0e, ROM_BRIEFINGS + wLevel * 2)));
     p = ShowBriefingMap(0, 0x60, p);
     ShowBriefingMap(1, 0, p);
 
@@ -94,7 +94,7 @@ void BriefingScreen(void)
     WriteIo(IO_STAT, ReadIo(IO_STAT) | 0x40);
     WriteIo(IO_LCDC, 0x81);
     WriteIo(IO_BGPI, 0x80);
-    const u8 *colors = Rom(0x0e, 0x4a62);
+    const u8 *colors = Rom(0x0e, ROM_BRIEFING_COLORS);
     for (int i = 0; i < 0x40; i++) WriteIo(IO_BGPD, colors[i]);
 
     wBriefingTimer = 2;
@@ -137,8 +137,8 @@ void ContinueScreen(void)
 {
     enum { DIGITS = 0x20, OUTSIDE = 0x8b };
     PlaySong(0);
-    CopyBlocksInFrames(0, 0x8800, Rom(2, 0x7000), 4);
-    const u8 *p = Rom(2, 0x7b50);
+    CopyBlocksInFrames(0, 0x8800, Rom(2, ROM_CONTINUE_TILES), 4);
+    const u8 *p = Rom(2, ROM_CONTINUE_MAP);
     WaitVBlank();
     for (int row = 0; row < 18; row++) {
         WaitVBlank();
@@ -149,7 +149,7 @@ void ContinueScreen(void)
             *Vram(1, at) = inside ? *p++ : 0;
         }
     }
-    memcpy(wPalette, Rom(2, 0x7e20), 0x40);
+    memcpy(wPalette, Rom(2, ROM_CONTINUE_COLORS), 0x40);
     WaitVBlank();
     WriteIo(IO_SCY, 0);
     WriteIo(IO_SCX, 0xfc);
@@ -196,17 +196,17 @@ void CreditsScreen(void)
 {
     PlaySong(9);
     LoadFont();
-    CopyBlocksInFrames(0, 0x9800, Rom(5, 0x4b00), 1);
-    CopyBlocksInFrames(1, 0x9800, Rom(5, 0x6260), 1);
+    CopyBlocksInFrames(0, 0x9800, Rom(5, ROM_CREDITS_FIRST_MAP), 1);
+    CopyBlocksInFrames(1, 0x9800, Rom(5, ROM_CREDITS_FIRST_ATTRS), 1);
     wCreditsScroll = 0;
-    wCreditsTilesPtr = 0x4f00;
-    wCreditsAttrsPtr = 0x6660;
+    wCreditsTilesPtr = ROM_CREDITS_MAP;
+    wCreditsAttrsPtr = ROM_CREDITS_ATTRS;
     wCreditsDest = 0x1800;
     wCreditsLinesLeft = 169;
     WriteIo(IO_SCX, 0x60);
     WaitVBlank();
     WriteIo(IO_BGPI, 0x80);
-    memcpy(wPalette, Rom(0x1d, 0x61d7), 0x10);
+    memcpy(wPalette, Rom(0x1d, ROM_CREDITS_COLORS), 0x10);
     wCreditsTimer = 0x40;
     FadeIn();
 
