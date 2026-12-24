@@ -20,7 +20,7 @@ cd android && ./gradlew assembleRelease
 
 GitHub Actions builds all of them on each push (`.github/workflows/build.yml`).
 
-`--test-frames N`, `--test-keys FILE` (one byte a frame, the bits of `KEY_*`), `--test-pictures PREFIX` and `--test-sound FILE`
+`--test-frames N`, `--test-settings` (use the player's), `--test-state FRAME`, `--test-rewind FRAMES`, `--test-keys FILE` (one byte a frame, the bits of `KEY_*`), `--test-pictures PREFIX` and `--test-sound FILE`
 run the program without waiting and save what it shows and plays.
 
 ## The decomp
@@ -56,8 +56,9 @@ build/rig/rig play gamefiles/ps11.gbc build/rig/cgb_boot.bin rig/scripts/start.t
 ## Checking the C
 ```
 python3 tools/compare.py
+python3 tools/states.py     # the port's saved games and rewind
 ```
-About three minutes on four cores; add `20000 routines` or `1 whole` for one of the two halves.
+`compare.py` takes about three minutes on four cores; add `20000 routines` or `1 whole` for one of the two halves.
 
 **Routines.** Plays the start of all eight levels, each mini boss and boss, a game over, the menus and
 thousands of made-up scenes. Each time the original runs a routine that is

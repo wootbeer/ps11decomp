@@ -8,6 +8,9 @@
 enum { LEVEL_LOST, LEVEL_ENDED, LEVEL_DONE, LEVEL_GOES_ON };
 void LoadLevelRecord(u8 level);
 int PlayLevel(void);
+/* For the host, before each frame of a level: all of the game is in `mem` and the hardware then, so it can be
+ * kept, and gone on with later by ResumeLevel. False: the level is over. */
+void LevelFrame(bool playing);
 void StartLevel(void);
 int PlayLevelFrame(void);
 void StopMapScroll(void);
@@ -57,6 +60,15 @@ void FadeIn(void);
 void FadeOut(void);
 void FadeToWhite(void);
 void DrawSprites(void);
+/* Not in the original: all the sprites of a frame, also those that wait for the next one as the hardware has
+ * only 40. The first is in front. */
+enum { MORE_SPRITES = 512 };
+extern struct MoreSprites {
+    bool on;
+    int count;
+    u8 sprites[MORE_SPRITES][4]; /* as in wOamA */
+    u8 oam[0xa0];                /* what wOamA is as long as they are up to date */
+} moreSprites;
 void SetStatForFrame(void);
 
 /* lines.c */
@@ -78,6 +90,8 @@ void WaitStoryKey(void);
 void CloseStory(void);
 void ClearMemory(u8 a, u8 d, u8 e);
 void Main(void);
+void PlayFromLevel(u8 level, u8 lives);
+void ResumeLevel(void);
 #define PASSWORDS Rom(0, 0x15b9) /* 2 bytes a level */
 void NewGame(void);
 

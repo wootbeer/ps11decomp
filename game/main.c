@@ -50,15 +50,19 @@ static void ShowEnding(void)
 }
 
 /* The levels, until the last one is done (true) or the player gives up. */
-static bool PlayGame(void)
+static bool PlayGame(bool resume)
 {
     enum { FOREST_BASE = 3, LEVELS = 8 };
-    NewGame();
+    if (!resume) NewGame();
     for (;;) {
-        if (wLevel == FOREST_BASE) ShowStory(7, 11);
-        BriefingScreen();
-        LoadLevelRecord(wLevel);
-        ResetShip();
+        if (!resume) {
+            if (wLevel == FOREST_BASE) ShowStory(7, 11);
+            BriefingScreen();
+            LoadLevelRecord(wLevel);
+            ResetShip();
+            StartLevel();
+        }
+        resume = false;
         switch (PlayLevel()) {
         case LEVEL_LOST:
             ContinueScreen();
@@ -74,12 +78,23 @@ static bool PlayGame(void)
     }
 }
 
-/* From after ClearMemory. */
-void Main(void)
+static void PlayToTheEnd(bool resume)
+{
+    if (PlayGame(resume)) ShowEnding();
+    RestartGame();
+}
+
+static void StartSound(void)
 {
     InitSound();
     wSfxBank = 0x10;
     wSfxTable = 0x7343;
+}
+
+/* From after ClearMemory. */
+void Main(void)
+{
+    StartSound();
     hSpriteQueueEnd = hSpriteQueueStart = hSpriteOrder = 0;
     PlaySong(0);
     wFadeMusic = 0;
@@ -94,6 +109,19 @@ void Main(void)
 
     if (hKeys & KEY_START && wCheatSelect == 3 && wCheatB == 2) ShowEnding();
     if (!wLevel) ShowStory(0, 7);
-    if (PlayGame()) ShowEnding();
-    RestartGame();
+    PlayToTheEnd(false);
 }
+
+/* Not in the original, which has passwords for it. From after ClearMemory too. */
+void PlayFromLevel(u8 level, u8 lives)
+{
+    StartSound();
+    WriteIo(IO_LCDC, 0x81);
+    wLevel = level;
+    wStartLives = lives;
+    wFadeMusic = 0xff;
+    PlayToTheEnd(false);
+}
+
+/* Not in the original: from memory and hardware as they were at a LevelFrame. */
+void ResumeLevel(void) { PlayToTheEnd(true); }

@@ -15,6 +15,14 @@ void HwWrite(u8 reg, u8 value);
  * Colors are the hardware's: 5 bits each, red lowest. */
 void HwDrawFrame(u16 pixels[SCREEN_H][SCREEN_W]);
 
+/* Sprites to draw in place of the 40 in mem.oam (NULL: those), and if there may be more than 10 on a line. */
+void HwSprites(const u8 *list, int count, bool all);
+
+/* The registers, colors and channels; the size is that of this build only. */
+int HwStateSize(void);
+void HwSaveState(u8 *to);
+void HwLoadState(const u8 *from);
+
 /* One frame's sound as this many samples: left and right, -1 to 1. */
 void HwSound(float *samples, int count);
 

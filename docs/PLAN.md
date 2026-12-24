@@ -8,7 +8,7 @@
 The game was written in assembly, so this is the full byte match: there is no C that a compiler would turn
 into the same bytes. It stays as it is in `decomp/`, for history. The C and the port go in folders of their own.
 
-- [ ] Tag `byte-match-final`, before the first modern feature goes in
+- [ ] Tag `byte-match-final` on commit `01d8b71`, the last one before the modern features
 
 ## 2. Names
 - [x] The manual's names for weapons, items and levels
@@ -37,8 +37,13 @@ SDL3, CMake; Windows, Linux, Steam Deck, Android. The original's look and play b
 - [ ] Releases: a signing key for Android, version tags
 
 ## 5. Modern features (all off by default)
-- [ ] Remapping, save states, rewind, fast-forward, screen filters
+- [x] A menu over the game, for keyboard, gamepad, mouse and touch; settings are kept
+- [x] Saved games, rewind, fast-forward (`tools/states.py` checks that they are exact)
+- [x] Buttons of the player's choice, rapid fire, rumble
+- [x] Screen filters, the LCD's colors, sizes that aren't whole
+- [x] All sprites, more than the hardware's 40, without the flicker
+- [x] Level select, endless ships, armor and bombs, best score
+- [x] The fix of the hang with six items
+- [ ] Fixes of the original's other bugs (listed in NOTES.md)
 - [ ] Widescreen: the map is only 128 pixels wide, so the sides need the status bar, art or an upright view that shows
       more of the way ahead
-- [ ] More sprites than the hardware's 40, without the flicker
-- [ ] Level select, difficulty options, high scores

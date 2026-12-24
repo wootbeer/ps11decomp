@@ -101,6 +101,12 @@ a few pixels at the left of the warp, where the original changes the scroll too 
 volcano in frames where the original is busy and its interrupt comes late. The sound has the same loudness and
 tones; only where each wave starts differs.
 
+## Saved games and rewind (port)
+At the top of the level loop (`LevelFrame`) all of the game is in `mem` and the hardware's registers: no C function is
+half-way. A saved game is those two, about 50 KB, with a checksum. If the hardware part (`HwSaveState`) changes,
+raise `VERSION` in `port/state.c`: older saved games are then refused. Rewind keeps what changed each frame, up to two minutes. To go on from one,
+the port leaves the game with `longjmp` and calls `ResumeLevel`.
+
 ## Bugs of the original, kept in the C
 - After something hits the ship, the sound call loses the registers with the ship's left and right edges: for the rest of
   that list the ship is a strip off the left of the screen. In effect the ship takes one hit a frame of each kind.

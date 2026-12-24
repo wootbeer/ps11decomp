@@ -49,6 +49,8 @@ enum { OBJECT_LISTS = 6 };
 /* Objects are in RAM bank 2; lists keep their addresses there. */
 static inline Object *ObjectAt(u16 addr) { return addr ? (Object *)&mem.wram[2][addr & 0xfff] : 0; }
 static inline u16 AddressOf(const Object *o) { return o ? 0xd000 + ((const u8 *)o - mem.wram[2]) : 0; }
+extern bool fixItemList;
+
 static inline Object *NextObject(const Object *o) { return ObjectAt(GetBig(&o->next)); }
 
 /* Positions count from outside the screen, so one compare finds what left it. */

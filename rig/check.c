@@ -219,6 +219,8 @@ void WaitFrame(void)
     memcpy(mem.oam, wOamA, sizeof mem.oam);
 }
 
+void LevelFrame(bool playing) { (void)playing; }
+
 void RestartGame(void)
 {
     if (whole_on) whole_restart();

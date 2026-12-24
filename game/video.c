@@ -121,6 +121,21 @@ static u8 *PutSprite(u8 *oam, const u8 *queued, const u8 *def)
     return oam;
 }
 
+struct MoreSprites moreSprites;
+
+static void ListAllSprites(u8 end)
+{
+    moreSprites.count = 0;
+    for (u8 at = 0; at != end; at += 4) {
+        const u8 *def = SpriteDef(wSpriteQueue[at + 2]);
+        if (moreSprites.count + def[0] > MORE_SPRITES) break;
+        u8 *from = moreSprites.sprites[moreSprites.count], *to = PutSprite(from, wSpriteQueue + at, def);
+        moreSprites.count += def[0];
+        for (; from != to; from += 4)
+            if (from[1] > 0x80) from[0] = 0;
+    }
+}
+
 /* Turns the queue into hardware sprites. When they don't all fit, the next frame starts with the
  * ones that were left; one frame fills from the front and the next from the back. When they do
  * fit, the queue goes around again until the hardware's 40 are full. */
@@ -131,6 +146,7 @@ void DrawSprites(void)
     bool backward = hSpriteOrder;
     hSpriteOrder = !backward;
     u8 end = hSpriteQueueEnd;
+    if (moreSprites.on) ListAllSprites(end);
     if (hSpriteQueueStart >= end) {
         if (!end) return;
         hSpriteQueueStart = 0;
@@ -161,4 +177,5 @@ void DrawSprites(void)
     /* None over the status bar. */
     for (int i = 0; i < OAM_SIZE; i += 4)
         if (wOamA[i + 1] > 0x80) wOamA[i] = 0;
+    if (moreSprites.on) memcpy(moreSprites.oam, wOamA, OAM_SIZE);
 }

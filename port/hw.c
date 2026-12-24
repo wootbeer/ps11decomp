@@ -63,6 +63,16 @@ static int MapPixel(int map, int x, int y, u8 *attrs)
 /* The warp before a boss works out its scroll so slowly that the first tiles of the line still have
  * the last one. */
 enum { LATE = 40 };
+static const u8 *sprite_list;
+static int sprite_count, sprites_a_line = SPRITES_A_LINE;
+
+void HwSprites(const u8 *list, int count, bool all)
+{
+    sprite_list = list;
+    sprite_count = count;
+    sprites_a_line = all ? count : SPRITES_A_LINE;
+}
+
 static void DrawLine(int line, int *window_line, bool late, u8 last_scx, u8 last_scy, u16 *out)
 {
     u8 lcdc = regs[IO_LCDC], attrs[SCREEN_W], color[SCREEN_W];
@@ -81,9 +91,11 @@ static void DrawLine(int line, int *window_line, bool late, u8 last_scx, u8 last
     if (!(lcdc & LCDC_SPRITES)) return;
 
     int height = lcdc & LCDC_TALL_SPRITES ? 16 : 8, count = 0;
+    const u8 *list = sprite_list ? sprite_list : mem.oam;
+    int number = sprite_list ? sprite_count : SPRITES;
     bool taken[SCREEN_W] = {false}; /* the first sprite in the list is in front */
-    for (int i = 0; i < SPRITES && count < SPRITES_A_LINE; i++) {
-        const u8 *s = &mem.oam[i * 4];
+    for (int i = 0; i < number && count < sprites_a_line; i++) {
+        const u8 *s = list + i * 4;
         int row = line - (s[0] - 16);
         if (row < 0 || row >= height) continue;
         count++;
@@ -309,4 +321,30 @@ void HwSound(float *samples, int count)
             *samples++ = (float)out;
         }
     }
+}
+
+/* ---- All of it, to keep and bring back ---- */
+
+static const struct { void *data; int size; } parts[] = {
+    {regs, sizeof regs}, {bg_colors, sizeof bg_colors}, {sprite_colors, sizeof sprite_colors}, {ch, sizeof ch},
+    {&sweep_freq, sizeof sweep_freq}, {&sweep_timer, sizeof sweep_timer}, {&sweep_on, sizeof sweep_on},
+    {&sequencer_timer, sizeof sequencer_timer}, {&sequencer_step, sizeof sequencer_step},
+    {held, sizeof held}
+};
+
+int HwStateSize(void)
+{
+    int size = 0;
+    for (size_t i = 0; i < sizeof parts / sizeof parts[0]; i++) size += parts[i].size;
+    return size;
+}
+
+void HwSaveState(u8 *to)
+{
+    for (size_t i = 0; i < sizeof parts / sizeof parts[0]; to += parts[i++].size) memcpy(to, parts[i].data, parts[i].size);
+}
+
+void HwLoadState(const u8 *from)
+{
+    for (size_t i = 0; i < sizeof parts / sizeof parts[0]; from += parts[i++].size) memcpy(parts[i].data, from, parts[i].size);
 }

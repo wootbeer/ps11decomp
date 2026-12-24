@@ -209,18 +209,26 @@ static u8 *RomInFolder(const char *folder)
     return rom;
 }
 
-/* The game's own folder: %APPDATA%, ~/.local/share, the app's files on Android. */
-const char *RomFolder(void)
+/* %APPDATA%, ~/.local/share, the app's files on Android. */
+const char *PortFolder(void)
 {
     static char folder[1024];
     if (folder[0]) return folder;
 #ifdef SDL_PLATFORM_ANDROID
-    SDL_snprintf(folder, sizeof folder, "%s/gamefiles/", SDL_GetAndroidInternalStoragePath());
+    SDL_snprintf(folder, sizeof folder, "%s/", SDL_GetAndroidInternalStoragePath());
 #else
     char *pref = SDL_GetPrefPath("wootbeer", "Project S-11");
-    SDL_snprintf(folder, sizeof folder, "%sgamefiles/", pref ? pref : "");
+    SDL_snprintf(folder, sizeof folder, "%s", pref ? pref : "./");
     SDL_free(pref);
 #endif
+    return folder;
+}
+
+const char *RomFolder(void)
+{
+    static char folder[1100];
+    if (folder[0]) return folder;
+    SDL_snprintf(folder, sizeof folder, "%sgamefiles/", PortFolder());
     SDL_CreateDirectory(folder);
     return folder;
 }

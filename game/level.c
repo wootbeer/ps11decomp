@@ -226,10 +226,14 @@ int PlayLevelFrame(void)
     return LEVEL_GOES_ON;
 }
 
+/* From a level that has started. */
 int PlayLevel(void)
 {
     int result;
-    StartLevel();
-    do result = PlayLevelFrame(); while (result == LEVEL_GOES_ON);
+    do {
+        LevelFrame(true);
+        result = PlayLevelFrame();
+    } while (result == LEVEL_GOES_ON);
+    LevelFrame(false);
     return result;
 }
