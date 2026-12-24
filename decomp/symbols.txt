@@ -1,0 +1,485 @@
+# Names. BANK:ADDRESS NAME ; note   for the ROM, ADDRESS NAME ; note   for RAM.
+# The weapons, items and levels have the names the game's manual gives them. The others
+# are ours, from what the code does.
+
+# --- RAM: sprites and system
+c000 wOamA
+c0a0 wOamB ; the second sprite buffer; at start, the A of the boot ROM
+c1a0 wPlayerFunc ; what steers the ship: Player_ReadInput in play
+c1a3 wPaletteToLoad ; palette the main loop copies to video RAM this frame, $ff none; 8 and up are sprites'
+c1a4 wStateFunc ; 0, or what runs each frame in place of the level's own update: address, then bank
+c1a6 wStateBank
+c1a8 wLevelUpdateFunc
+c1aa wFlashFrame
+c1ab wBombFlash ; frames of the bomb's flash left
+c1ac wBombDriftX
+c1ad wBombTimer ; frames until the bomb goes off
+c1ae wBombX
+c1af wBombY
+c1b0 wBombGfxSrc
+c1b2 wBombGfxDest
+c1b4 wScrollTimer ; 5 to 1: the map moves a pixel when it gets to 1
+c1b5 wScrollY
+c1b6 wMapColumnDest
+c1b8 wMapColumnSrc
+c1ba wMapBank
+c1bc wMapPtr
+c1be wScrollX
+c1bf wMapScrolling
+c1c0 wSavedScrollTimer
+c1c1 wSavedScrollY
+c1c2 wRowsLeft ; rows of the map still to come
+c1c4 wLevelTilesBank
+c1c6 wLevelTilesPtr
+c1c8 wLevelPaletteBank
+c1ca wLevelPalettePtr
+c1cc wScriptBank
+c1ce wScriptPtr
+c1d0 wScriptDelay ; script steps until its next line
+c1d1 wScriptRunning
+c1d2 wLevelDone ; set by the script's end
+c1d3 wBossIntro
+c1d4 wLevel ; 0 to 7
+c1d5 wStartLives ; the option, 3 to 5
+c1d6 wScoreHigh ; BCD
+c1d7 wScoreLow
+c1d8 wBombs ; 6 at most
+c1d9 wWeapon ; weapon in the high nibble (0 Laser, 1 Sonic, 2 Missile, 3 Sinus, 4 Falling Flame), power 0 to 4 in the low
+c1da wLives
+c1db wArmor ; $90 is full
+c1dc wShipSprite
+c1de wFireDelay ; frames until holding B fires again; a new press fires at once
+c1df wShipBlink ; frames the ship can't be hit
+c1e0 wAutopilot ; frames the ship flies by itself to wAutopilotX, wAutopilotY
+c1e1 wTargetX ; where the ship is going; it follows an eighth of the way each frame
+c1e3 wTargetY
+c1e5 wShipHitFlash
+c1e6 wShipExplosion
+c1e7 wReloadTimer
+c1e8 wFlameHeat ; Falling Flame goes wider the longer you fire
+c1e9 wAutopilotX
+c1ea wAutopilotY
+c1eb wCreditsTimer
+c1ec wCreditsScroll
+c1ed wCreditsLinesLeft
+c1ee wCreditsTilesPtr
+c1f0 wCreditsAttrsPtr
+c1f2 wCreditsDest
+c1f4 wContinue ; the choice on the continue screen
+c1f5 wMenuItem
+c1f6 wSongChoice ; BCD
+c1f7 wCheatSelect ; Select and B counted on the title: 3 and 2 with Start show the ending
+c1f8 wCheatB
+c1f9 wBriefingTimer
+c1fa wBriefingLine
+c1fb wStoryPage
+c1fc wWarpLinePtr
+c1fe wWarpStep
+c200 wSpriteQueue ; Y, X, sprite, flags: what is drawn this frame
+c500 wHeatHaze ; 1 in the volcano: a STAT interrupt waves the screen
+c501 wHeatHazeStep
+c502 wFadeMusic
+c503 wPlayerShots ; lists of objects, each with the list of its free ones after it
+c505 wPlayerShotsFree
+c507 wEnemyShots
+c509 wEnemyShotsFree
+c50b wEnemies
+c50d wEnemiesFree
+c50f wItems
+c511 wItemsFree
+c513 wBossParts
+c515 wBossPartsFree
+c517 wUnusedList
+c519 wExplosionsFree
+c51b wExplosions
+c51d wObjectToFree
+c51f wStateVars ; what the state that runs keeps: up to $c52c
+c61f wMiniBoss ; its number, $80 added once it is beaten, $ff none
+c620 wMiniBossObject
+c622 wMiniBossX
+c623 wMiniBossY
+c624 wMiniBossStep
+c625 wMiniBossFunc
+c627 wMiniBossStepTimer
+c628 wMiniBossWave
+c62d wMiniBossSteps
+d000 wPalette ; as the game sets them
+d080 wSpritePalette
+d100 wFadedPalette
+da00 wScreenBuffer
+df80 wSfxPriority
+df81 wChannelsFree ; a bit for each channel without a sound effect
+df82 wSfxTable
+df84 wSfxBank
+df86 wSfxQueue
+df8a wSfxPitch
+df8b wPanning
+dfa1 wNoWaveSfx
+dfa2 wMusicPlaying
+dfa3 wMusicDelay
+dfa4 wMusicPtr
+dfa6 wMusicBank
+dfaa wSongBank
+ff80 hOamDma ; the DMA routine, copied here
+ff90 hVBlankDone
+ff91 hFrame
+ff92 hIsColor
+ff93 hRomBank
+ff96 hRamBank
+ff97 hKeys ; Start, Select, B, A, Down, Up, Left, Right
+ff98 hKeysChanged
+ff99 hKeysPressed
+ff9a hKeysReleased
+ff9b hVBlankJump
+ff9e hStatJump
+ffa1 hTimerJump
+ffa4 hRandom
+ffa5 hRandomSeed
+ffa6 hTemp0 ; mostly the Y of a new shot
+ffa7 hTemp1 ; mostly its X
+ffa8 hTemp2
+ffa9 hTemp3
+ffaa hTemp4
+ffab hSpriteQueueEnd
+ffac hSpriteQueueStart
+ffad hSpriteOrder ; the sprites go in forward and backward by turns
+ffae hShipKeys
+ffaf hShipKeysPressed
+ffb2 hShipY
+ffb4 hShipX
+ffba hHazeScrollY
+
+# --- bank 0
+00:0000 CallHL
+00:0040 VBlankVector
+00:0048 StatVector
+00:0050 TimerVector
+00:0058 SerialVector
+00:0063 SpawnExplosion ; d, e: Y, X; the stack: speeds
+00:0100 Entry
+00:0c88 ShowSunsoftLogo
+00:105d ShowParagonLogo
+00:1110 SpawnEnemy ; c: the type, d, e: X, Y, b: its parameter
+00:1195 RunLevelScript
+00:1320 HeatHaze0
+00:1338 HeatHaze1
+00:1354 HeatHaze2
+00:136d HeatHaze3
+00:1389 HeatHaze4
+00:13a2 HeatHaze5
+00:13bb HeatHaze6
+00:13d7 HeatHaze7
+00:13f0 HeatHaze8
+00:140b HeatHaze9
+00:1423 StatNothing
+00:1424 HdmaFromBank ; a: blocks less 1, c: bank
+00:142d WaitVBlank ; runs the sound; the four buttons together restart the game
+00:15b9 LevelPasswords ; BCD-like nibbles, 2 bytes a level
+00:15c9 StatBriefingStretch
+00:15d6 StatBriefingSquash
+00:15ee StatWarp
+00:161e Songs
+00:167e PlaySong ; a: the song
+00:16a4 UpdateSound
+00:17c6 SfxCh1Save
+00:17e3 SfxCh2Save
+00:1800 SfxCh3Save
+00:181d SfxCh4Save
+00:188d MusicNextCommand
+00:1899 MusicSave
+00:189f UpdateSoundDone
+00:18ab Ch1SlideUp
+00:18cf Ch1SlideDown
+00:1994 Ch2SlideUp
+00:19b8 Ch2SlideDown
+00:1a7d Ch3SlideUp
+00:1aa1 Ch3SlideDown
+00:1dd6 SfxCh1NextCommand
+00:1de2 SfxCh1Wait
+00:1dea SfxCh1Freq
+00:1df5 SfxCh1Pitched
+00:1e14 SfxCh1Envelope
+00:1e26 SfxCh1End
+00:1e42 SfxCh1PanBoth
+00:1e4e SfxCh1PanRight
+00:1e5c SfxCh1PanLeft
+00:1e6a SfxCh1Duty
+00:1e71 SfxCh1Sweep
+00:1e78 SfxCh2NextCommand
+00:1e84 SfxCh2Wait
+00:1e8c SfxCh2Freq
+00:1e97 SfxCh2Pitched
+00:1eb6 SfxCh2Envelope
+00:1ec8 SfxCh2End
+00:1ee4 SfxCh2PanBoth
+00:1ef0 SfxCh2PanRight
+00:1efe SfxCh2PanLeft
+00:1f0c SfxCh2Duty
+00:1f13 SfxCh2Skip
+00:1f17 SfxCh3NextCommand
+00:1f23 SfxCh3Wait
+00:1f3a SfxCh3Pitched
+00:1f61 SfxCh3Volume
+00:1f68 SfxCh3End
+00:1f88 SfxCh3PanBoth
+00:1f94 SfxCh3PanRight
+00:1fa2 SfxCh3PanLeft
+00:1fb0 SfxCh3Wave
+00:2009 SfxCh4NextCommand
+00:2015 SfxCh4Wait
+00:2028 SfxCh4Trigger
+00:203e SfxCh4Envelope
+00:2050 SfxCh4End
+00:206c SfxCh4PanBoth
+00:2078 SfxCh4PanRight
+00:2086 SfxCh4PanLeft
+00:2094 SfxCh4Noise
+00:20a2 StartMusic ; hl: the song's header, c: its bank
+00:210e TurnLcdOff
+00:2129 CopyFromBank ; de: from, c: bank, hl: count, the stack: to
+00:2147 FarCall ; hl: the routine, c: its bank
+00:214d FarJump
+00:2153 SwapRomBank ; c: the new bank; gives back the old
+00:2161 ReadKeys
+00:2191 VBlank
+00:21a1 VBlankEnd
+00:21a6 TimerNothing
+00:21a7 SerialNothing
+00:21a8 InterruptNothing
+
+# --- bank 1: start, main loop, player
+01:4040 Main
+01:4143 MainNextLevel
+01:4178 MainEnding
+01:41bc ShowForestBaseStory ; the story before level 4
+01:4200 NotColorGameBoy
+01:4eac CopyTilesInVBlank
+01:4ece LoadLevelExtras
+01:4ef6 PauseGame
+01:4f44 LoadLevelRecord ; a: the level
+01:500a ResetShip
+01:5041 NewGame
+01:5072 LoadOnePalette
+01:50ac LoadLevelTiles
+01:5106 LoadLevel
+01:52bb LevelNoUpdate
+01:52bc LevelAnimateTilesUnused
+01:52e1 LevelAnimateBadlands
+01:5305 LevelAnimateForest
+01:532a DrawBombGfx
+01:5366 BombFlash
+01:53bf UpdateShip
+01:54f9 DrawShip
+01:55af PlayLevel ; gives back 0 ship lost and no lives left, 1 ended, 2 level done
+01:5628 PlayLevelFrame
+01:589b DrawStatusBar
+01:593b UpdateBomb
+01:59eb DropBomb
+01:5a52 FireWeapon
+01:5b6b Levels ; 20 bytes a level: map, script, two of tiles, palettes; each a bank word and a pointer
+01:5c0b Player_ReadInput
+01:5c18 StopMapScroll
+01:5c2e StartMapScroll
+01:5c45 Start
+01:5cd4 OamDmaRoutine
+01:5cde State_Nothing
+01:5cdf State_BossWarp ; the lines before each boss
+01:5cf2 State_BossWarpRun
+01:5dda ClearStateVars
+01:5de4 ShowBufferTiles ; the buffer's tiles to the map
+01:5e0f ShowBufferAttrs ; the buffer's colours to the map
+01:5e3b State_BossBeaten ; it blows up while the ship flies to the middle
+01:5e6c State_BossExplodes
+01:5eca State_BossFadeOut
+01:5ef7 State_RestoreMap
+01:5f66 State_WaitForScroll
+01:5f80 State_FadeToNextLevel
+01:5faa ClearMapAttrs
+01:5fbd ClearMapTiles
+
+# --- bank 2: objects
+02:4104 EnemyFirePatterns
+02:4182 EnemyFire ; e: the pattern; from hTemp0, hTemp1
+02:419c EnemyFireBody
+02:4209 InitObjectList
+02:4243 InitObjects
+02:42ac FreeBossObject
+02:42b8 FreeObject ; hl: the object, de: its free list
+02:42f5 FreeExplosion
+02:4336 SpawnItem
+02:43ad KillEnemy ; score, item, and it becomes an explosion
+02:4454 UpdateObjects ; moves and draws all, then what hits what
+02:4470 ExplosionDone ; an explosion's routine ends here, carry set to remove it
+02:44e5 ObjectDone ; an object's routine ends here, carry set to remove it
+02:4ab4 SpawnEnemyShot
+02:4af4 EnemyFireAtShip
+02:4c14 AllocPlayerShot
+02:4c19 AllocEnemyShot
+02:4c1e AllocEnemy
+02:4c23 AllocItem
+02:4c28 AllocBossPart
+02:4c2d AllocExplosion
+02:4c32 AllocObject ; hl: the free list; carry when there is none
+02:4c64 Obj_BossPart ; goes when its flag is cleared
+02:4c70 Obj_Straight ; goes when it leaves the top or bottom
+02:4c7a Obj_StraightAnyEdge
+02:4c8e Obj_FallingFlame
+02:4cb5 Obj_RisingUnused
+02:4cdc Obj_FallingUnused
+02:4d03 Obj_EnemyExplosion
+02:4d20 Obj_SmallExplosion
+02:4d3d Enemy_SwoopUp ; turns back up, aims a shot
+02:4d7e Enemy_Trail
+02:4e29 Enemy_WideTrail
+02:4f0f Enemy_TrailCarrier
+02:4fa3 Enemy_BigDiver
+02:4fd2 Enemy_Weaver
+02:5034 Enemy_TurretLeft ; turns to the ship
+02:50e4 Enemy_TurretRight
+02:5196 Enemy_Straight
+02:51a0 Enemy_BankLeft
+02:5218 Enemy_BankRight
+02:5290 Enemy_ZigZag
+02:52bd Enemy_HatchA ; opens, fires twice, closes; can't be hit while closed
+02:5376 Enemy_HatchB
+02:542f Enemy_DropOnShip ; dives when over the ship
+02:54ac Enemy_PathA
+02:54be Enemy_PathANext
+02:54f3 Enemy_PathB
+02:5505 Enemy_PathBNext
+02:5548 Item_Update ; bounces off the sides and changes kind
+02:55f8 Enemy_PathC
+02:560a Enemy_PathCNext
+02:563f Enemy_PathD
+02:5651 Enemy_PathDNext
+02:5686 Enemy_SideStepA
+02:5724 Enemy_SideStepB
+02:57c2 Enemy_GroundGun
+02:5816 Enemy_Mine ; stops, then splits in shots
+02:5873 Enemy_Homing
+02:58a3 Enemy_Carrier ; drops small ones
+02:58f2 Enemy_SwingSide
+02:5940 Enemy_StopAndFire
+02:59ae Enemy_Seeker
+02:7e60 ContinueScreen
+02:7f82 ContinueHighlight
+
+# --- bank 4: palettes, sprites
+04:4a68 FadeIn
+04:4a70 FadeOut
+04:4abf FadeFromWhiteUnused
+04:4ac7 FadeToWhite
+04:4b0e DarkenPalettes
+04:4b5c WhitenPalettes
+04:4bc2 InitSpriteQueue
+04:4bca DrawSprites
+04:4cf1 SetStatForFrame
+04:4d0e HeatHazeSelectUnused
+
+# --- bosses at the end of a level: 1 the first level's
+15:7390 State_Boss1
+15:73c8 State_Boss1Map
+15:7405 State_Boss1Tiles
+15:7431 State_Boss1Setup
+15:7459 State_Boss1Palette
+15:7467 State_Boss1Parts
+15:74cd Boss1Move
+15:7526 State_Boss1Fight
+12:7b28 State_Boss2
+12:7b7b State_Boss2Map
+12:7bb8 State_Boss2Tiles
+12:7be4 State_Boss2Setup
+12:7c0c State_Boss2Palette
+12:7c1a State_Boss2Parts
+12:7c80 Boss2Move
+12:7e1b State_Boss2Fight
+0f:7a18 State_Boss3
+0f:7aad State_Boss3Map
+0f:7aea State_Boss3Tiles
+0f:7b16 State_Boss3Setup
+0f:7b3e State_Boss3Palette
+0f:7b4c State_Boss3Parts
+0f:7c34 Boss3CheckPart
+0f:7c6b Boss3SetColor
+0f:7c79 Boss3OpenCore ; both guns gone: the core can be hit
+0f:7c9a State_Boss3Fight
+14:7798 State_Boss4
+14:77e7 State_Boss4Map
+14:7824 State_Boss4Tiles
+14:7850 State_Boss4Setup
+14:7879 State_Boss4Palette
+14:7887 State_Boss4Parts
+14:7974 Boss4Move
+14:7a82 State_Boss4Fight
+0d:7940 State_Boss5
+0d:7997 State_Boss5Map
+0d:79d4 State_Boss5Tiles
+0d:7a00 State_Boss5Setup
+0d:7a2a State_Boss5Parts
+0d:7d80 State_Boss5Fight
+0c:5b83 State_Boss6
+0c:5bf5 State_Boss6Map
+0c:5c32 State_Boss6Tiles
+0c:5c5e State_Boss6Setup
+0c:5c87 State_Boss6Palette
+0c:5c95 State_Boss6Parts
+0c:5d82 Boss6Move
+0c:5eba State_Boss6Fight
+08:7990 State_Boss7
+08:7a18 State_Boss7Map
+08:7a55 State_Boss7Tiles
+08:7aa4 State_Boss7Setup
+08:7acc State_Boss7PaletteA
+08:7ada State_Boss7PaletteB
+08:7ae8 State_Boss7Parts
+08:7e5b State_Boss7Fight
+05:7b38 State_Boss8
+05:7b92 State_Boss8Map
+05:7bcf State_Boss8Tiles
+05:7c1e State_Boss8Setup
+05:7c47 State_Boss8Palette
+05:7c55 State_Boss8Parts
+05:7cff Boss8Move
+05:7ec2 State_Boss8Fight
+
+# --- bank 9: the bosses halfway
+09:4840 MiniBosses ; 4 bytes each: colour, hits, its steps
+09:4f06 MiniBossSetStep ; a: the step
+09:4f2c MiniBossSetColor
+09:4f65 SpawnMiniBoss ; wMiniBoss: its number
+09:5032 MiniBossCanBeHit
+09:503f MiniBossShake
+09:505e UpdateMiniBoss
+09:5120 MiniBossExplodes
+
+# --- screens
+06:5e08 TitleScreen
+06:5f11 TitleLoop
+06:5fb3 TitlePassword
+06:5fc6 OptionsMenu
+06:60ee DrawMenu ; a: which menu and line
+06:618f CheckPassword ; Z set when it is right, and sets wLevel
+06:61d2 PasswordScreen
+0b:7f40 ColorOnlyScreen
+0e:5342 BriefingScreen ; MISSION and its number, stretched down the screen
+18:6910 StartWarp
+18:6931 UpdateWarp
+1a:63e7 ClearSprites
+1a:63f2 LoadStoryPicture
+1a:64c1 CopyStoryRows
+1a:64e0 DrawStorySprites
+1a:64ea DrawStorySpritesBody
+1a:651a ShowStoryPage
+1a:6558 CloseStory
+1a:6566 WaitStoryKey
+1d:61e7 LoadFont
+1d:6231 CreditsScreen ; the ending: the credits, then your score
+
+# --- bank 1e: sound
+1e:4bf7 InitSound
+1e:4c4f PlaySfx ; a: the effect
+1e:4c73 HoldWaveChannel
+1e:4c8b FreeWaveChannel
+1e:4c98 SilenceFreeChannels
+1e:4cf2 StopMusic
+1e:4d51 ResumeMusic

@@ -1,0 +1,71 @@
+# How the game works
+
+A Game Boy Color only game: 512 KB, MBC5, no save memory. Hand-written assembly.
+
+## Basics
+- `FarCall`: `bc` the bank, `hl` the routine. `rst 0` is `jp hl`.
+- `WaitVBlank` also runs the sound. Start, Select, A and B together restart the game there.
+- Sprites go in a queue (`wSpriteQueue`: Y, X, sprite, flags); `DrawSprites` turns it into hardware sprites.
+  It goes forward one frame and backward the next, so when there are too many they flicker instead of going missing.
+- In Ma'akai Volcano a chain of STAT interrupts waves the screen (`HeatHaze0` to `9`).
+
+## A level
+`PlayLevel` runs a frame at a time: palette, the state function or the level's own update, the map, the mini boss,
+the ship, the objects, the sprites. The map moves a pixel every fifth frame.
+
+`Levels` has 20 bytes for each: the map, the script, the tiles, the palettes. A script is lines of
+`count, items..., delay`, the delay in script steps. Items:
+
+| Byte | Then | |
+|---|---|---|
+| `00` | | the end of the level |
+| `01`-`5f` | Y, Y speed (2), X, X speed (2), parameter, item | an enemy of type byte - 1 |
+| `60`-`69` | | an event: state function byte - $60 of `EventStates` |
+| `80`-`9f` | | song byte - $80 |
+| `c0`-`c7` | | the mini boss |
+| `fe` | 2 bytes | rows of the map left |
+| `ff` | number, 8 bytes | a palette |
+
+Every level is: song, enemies, a mini boss, more enemies, song 10, event 0 (the warp), the boss, event 1 (it blows up).
+
+| Level | Enemies | Boss event |
+|---|---|---|
+| 1 Ekans Desert | 16-21 | 6 |
+| 2 Kenhull Badlands | 10-15 | 2 |
+| 3 Lewap Forest | 16, 17, 27-30 | 8 |
+| 4 Bern Jungle | 0-4 | 7 |
+| 5 Ma'akai Volcano | 23-26, 31 | 9 |
+| 6 Giel Glacial Park | 32-35 | 5 |
+| 7 Notav Space Quadrant | 0-9 | 4 |
+| 8 Planet Cephei | 37-39, 41 | 3 |
+
+## Objects
+Shots, enemies, items, boss parts and explosions are 25 bytes each, in WRAM bank 2, in linked lists with a list of
+free ones for each kind.
+
+| Offset | |
+|---|---|
+| 0, 2 | next, previous (high byte first) |
+| 4 | height |
+| 5, 7 | Y, Y speed (8.8, high byte first) |
+| 9 | width |
+| a, c | X, X speed (8.8) |
+| e | sprite |
+| f | hits left |
+| 10-13 | the routine's own |
+| 14 | `jp`, 15-16 the object's routine |
+| 17 | frames it still shows as hit |
+| 18 | flags: 0-1 the item it leaves, 2 can't touch the ship, 3 can't be hit |
+
+The routine is called by jumping to offset 14, so changing 15-16 changes what the object does: an enemy that dies
+becomes its explosion that way.
+
+## The ship
+- `wWeapon`: the high nibble is the weapon (0 Laser, 1 Sonic, 2 Missile, 3 Sinus, 4 Falling Flame), the low one its
+  power, 0 to 4. Holding B fires again every `wFireDelay` frames; pressing it again is faster.
+- An item of the weapon you have adds power; another one changes the weapon and also adds power.
+- `wArmor` is $90 when full. A bump or shot takes some; at 0 the ship is lost.
+- The ship moves to a target an eighth of the way each frame, which is why it glides.
+
+## Hidden
+On the title screen, Select three times, B twice, then Start shows the ending.

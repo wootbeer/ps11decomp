@@ -1,0 +1,21 @@
+# from power-on into level 1
+80 - shot
+150 - shot
+150 - shot
+520 - shot
+10 S
+400 - shot
+10 S
+60 -
+10 S
+60 -
+10 S
+60 -
+10 S
+60 -
+10 S
+60 -
+10 S
+400 -
+120 B shot
+120 BU shot

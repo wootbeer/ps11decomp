@@ -1,0 +1,22 @@
+# Tables of pointers to code.
+# BANK:ADDRESS COUNT STRIDE OFFSET TARGET-BANK NAME    (numbers decimal, banks and addresses hex)
+# TARGET-BANK "far": the byte after the pointer is the bank.
+00:00d7 10 4 0 far EventStates
+00:1461 43 8 5 02 ObjectTypes
+00:3eb8 8 2 0 00 SfxCh1Effects
+00:3ec8 8 2 0 00 SfxCh2Effects
+00:3ed8 8 2 0 00 SfxCh3Effects
+00:3ee8 12 2 0 00 MusicCh1Commands
+00:3f00 19 2 0 00 SfxCommands
+00:3f28 12 2 0 00 MusicCh2Commands
+00:3f40 12 2 0 00 MusicCh3Commands
+00:3f58 12 2 0 00 MusicCh4Commands
+01:52ab 8 2 0 01 LevelUpdates
+09:4860 4 3 1 09 MiniBoss0Steps
+09:48ca 4 3 1 09 MiniBoss1Steps
+09:496d 4 3 1 09 MiniBoss2Steps
+09:4a15 4 3 1 09 MiniBoss3Steps
+09:4b0d 4 3 1 09 MiniBoss4Steps
+09:4bb5 4 3 1 09 MiniBoss5Steps
+09:4cb7 7 3 1 09 MiniBoss6Steps
+09:4dbf 7 3 1 09 MiniBoss7Steps

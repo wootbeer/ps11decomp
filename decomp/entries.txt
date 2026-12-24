@@ -1,0 +1,36 @@
+# Code that tools/codemap.py can't reach by itself: BANK:ADDRESS KIND.
+# "entry" is reached through a pointer; "unused" is code nothing runs, found by reading.
+00:0000 entry
+00:0063 entry
+00:0c88 entry
+00:105d entry
+00:1195 entry
+00:1423 entry
+00:15c9 entry
+00:15d6 entry
+00:210e entry
+00:2161 entry
+00:21a1 entry
+00:21a6 entry
+00:21a8 entry
+01:4040 entry
+01:5c45 entry
+02:4c64 entry
+02:4c70 entry
+02:4c8e entry
+02:4d20 entry
+00:1c83 unused
+00:15ee unused
+01:4ef5 unused
+01:52bc unused
+01:56d3 unused
+01:5b69 entry
+01:5cd4 entry
+02:4cb5 unused
+02:4cdc unused
+04:4abf unused
+04:4d0e unused
+1e:4c73 unused
+1e:4c8b unused
+1e:4c98 unused
+1e:4d51 unused
