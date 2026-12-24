@@ -154,6 +154,7 @@ static void Picture(void)
 #ifndef SDL_PLATFORM_ANDROID
     OnOff("Full screen", &settings.full_screen);
 #endif
+    OnOff("Widescreen in levels", &settings.wide);
     Choice("Size", &settings.scale, 2, scales);
     Choice("Filter", &settings.filter, 4, filters);
     Choice("Colors", &settings.lcd_colors, 2, colors);

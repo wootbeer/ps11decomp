@@ -129,10 +129,12 @@ static void ListAllSprites(u8 end)
     for (u8 at = 0; at != end; at += 4) {
         const u8 *def = SpriteDef(wSpriteQueue[at + 2]);
         if (moreSprites.count + def[0] > MORE_SPRITES) break;
-        u8 *from = moreSprites.sprites[moreSprites.count], *to = PutSprite(from, wSpriteQueue + at, def);
-        moreSprites.count += def[0];
-        for (; from != to; from += 4)
-            if (from[1] > 0x80) from[0] = 0;
+        const u8 *queued = wSpriteQueue + at;
+        for (int i = *def++; i; i--, def += 4)
+            moreSprites.sprites[moreSprites.count++] = (struct Sprite){
+                .x = queued[1] - 0x28 + (signed char)def[1], .y = queued[0] - 0x28 + def[0], .tile = def[2],
+                .attrs = def[3] | queued[3]
+            };
     }
 }
 

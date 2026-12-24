@@ -6,17 +6,18 @@
 
 static SDL_Window *window;
 static SDL_Renderer *renderer;
-static SDL_Texture *game;       /* 160 x 144 */
+static SDL_Texture *game;       /* WIDE_W x SCREEN_H, of which the left picture_w are used */
 static SDL_Texture *big;        /* the same, each pixel a whole number of times as large: for scales that aren't */
 static SDL_Texture *mask;       /* the lines of a filter, over the picture's place on the screen */
 static int big_scale, mask_filter, mask_w, mask_h;
-static Uint32 rgb[SCREEN_H][SCREEN_W];
+static int picture_w = SCREEN_W;
+static Uint32 rgb[SCREEN_H][WIDE_W];
 
 bool OpenPicture(SDL_Window *w, SDL_Renderer *r)
 {
     window = w;
     renderer = r;
-    game = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, SCREEN_W, SCREEN_H);
+    game = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, WIDE_W, SCREEN_H);
     return game;
 }
 
@@ -36,18 +37,29 @@ static struct MoreSprites shown;
 
 void TakeSprites(void)
 {
-    if (settings.all_sprites) shown = moreSprites;
+    if (moreSprites.on) shown = moreSprites;
+}
+
+/* How much wider the picture can be on each side in this window. */
+static int Side(void)
+{
+    int w, h;
+    if (!settings.wide) return 0;
+    SDL_GetCurrentRenderOutputSize(renderer, &w, &h);
+    float scale = (float)h / SCREEN_H;
+    if (scale > 1 && settings.scale == SCALE_WHOLE) scale = SDL_floorf(scale);
+    return SDL_clamp((int)((w / scale - SCREEN_W) / 2), 0, WIDE_SIDE);
 }
 
 void MakePicture(void)
 {
-    static u16 picture[SCREEN_H][SCREEN_W];
+    static u16 picture[SCREEN_H][WIDE_W];
     /* only while they are the same frame's: menus and loaded games have no list */
-    if (settings.all_sprites && !memcmp(shown.oam, mem.oam, sizeof mem.oam))
-        HwSprites(shown.sprites[0], shown.count, true);
+    if (moreSprites.on && !memcmp(shown.oam, mem.oam, sizeof mem.oam))
+        HwSprites(shown.sprites, shown.count);
     else
-        HwSprites(NULL, 0, false);
-    HwDrawFrame(picture);
+        HwSprites(NULL, 0);
+    picture_w = HwDrawWide(picture, Side());
     static Uint32 colors[0x8000];
     static int colors_for = -1;
     if (colors_for != settings.lcd_colors) {
@@ -55,13 +67,13 @@ void MakePicture(void)
         colors_for = settings.lcd_colors;
     }
     for (int y = 0; y < SCREEN_H; y++)
-        for (int x = 0; x < SCREEN_W; x++) rgb[y][x] = colors[picture[y][x] & 0x7fff];
+        for (int x = 0; x < picture_w; x++) rgb[y][x] = colors[picture[y][x] & 0x7fff];
     SDL_UpdateTexture(game, NULL, rgb, sizeof rgb[0]);
 }
 
 bool SavePicture(const char *path)
 {
-    SDL_Surface *s = SDL_CreateSurfaceFrom(SCREEN_W, SCREEN_H, SDL_PIXELFORMAT_XRGB8888, rgb, sizeof rgb[0]);
+    SDL_Surface *s = SDL_CreateSurfaceFrom(picture_w, SCREEN_H, SDL_PIXELFORMAT_XRGB8888, rgb, sizeof rgb[0]);
     bool ok = SDL_SaveBMP(s, path);
     SDL_DestroySurface(s);
     return ok;
@@ -72,9 +84,9 @@ static SDL_FRect PictureRect(void)
 {
     int w, h;
     SDL_GetCurrentRenderOutputSize(renderer, &w, &h);
-    float scale = SDL_min((float)w / SCREEN_W, (float)h / SCREEN_H);
+    float scale = SDL_min((float)w / picture_w, (float)h / SCREEN_H);
     if (scale > 1 && settings.scale == SCALE_WHOLE) scale = SDL_floorf(scale);
-    SDL_FRect r = {0, 0, SDL_floorf(SCREEN_W * scale), SDL_floorf(SCREEN_H * scale)};
+    SDL_FRect r = {0, 0, SDL_floorf(picture_w * scale), SDL_floorf(SCREEN_H * scale)};
     r.x = SDL_floorf((w - r.w) / 2);
     r.y = h > w * 1.3f ? SDL_floorf(h * 0.08f) : SDL_floorf((h - r.h) / 2);
     return r;
@@ -96,7 +108,7 @@ static void MakeMask(int w, int h)
         float fy = (float)y * SCREEN_H / h, py = fy - (int)fy, step = (float)SCREEN_H / h;
         bool last_y = py + step >= 0.999f;
         for (int x = 0; x < w; x++) {
-            float fx = (float)x * SCREEN_W / w, px = fx - (int)fx;
+            float fx = (float)x * picture_w / w, px = fx - (int)fx;
             int v = 255;
             if (settings.filter == FILTER_SCANLINES) v = 255 - (int)(130 * SDL_min(1, SDL_fabsf(py + step / 2 - 0.45f) * 2.2f));
             else if (last_y || px + step >= 0.999f) v = 176;
@@ -113,16 +125,17 @@ void DrawPicture(void)
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
     SDL_FRect at = PictureRect();
-    float scale = at.w / SCREEN_W;
+    float scale = at.h / SCREEN_H;
     bool whole = scale == SDL_floorf(scale);
     SDL_Texture *from = game;
+    SDL_FRect used = {0, 0, picture_w, SCREEN_H};
     SDL_SetTextureScaleMode(game, settings.filter == FILTER_SMOOTH ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST);
     if (!whole && settings.filter != FILTER_SMOOTH) {
         /* larger than needed with sharp pixels, then down: they stay even in size */
         int want = (int)SDL_ceilf(scale);
         if (!big || big_scale != want) {
             if (big) SDL_DestroyTexture(big);
-            big = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_TARGET, SCREEN_W * want, SCREEN_H * want);
+            big = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_TARGET, WIDE_W * want, SCREEN_H * want);
             big_scale = want;
         }
         if (big) {
@@ -131,9 +144,11 @@ void DrawPicture(void)
             SDL_SetRenderTarget(renderer, NULL);
             SDL_SetTextureScaleMode(big, SDL_SCALEMODE_LINEAR);
             from = big;
+            used.w *= want;
+            used.h *= want;
         }
     }
-    SDL_RenderTexture(renderer, from, NULL, &at);
+    SDL_RenderTexture(renderer, from, &used, &at);
     if ((settings.filter == FILTER_GRID || settings.filter == FILTER_SCANLINES) && scale >= 2) {
         MakeMask((int)at.w, (int)at.h);
         if (mask) SDL_RenderTexture(renderer, mask, NULL, &at);

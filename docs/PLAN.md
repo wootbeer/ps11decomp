@@ -44,5 +44,5 @@ SDL3, CMake; Windows, Linux, Steam Deck, Android. The original's look and play b
 - [x] All sprites, more than the hardware's 40, without the flicker
 - [x] Level select, endless ships, armor and bombs, best score
 - [x] Fixes of the original's bugs, a switch for each (`rig/fixes.c` tests them)
-- [ ] Widescreen: the map is only 128 pixels wide, so the sides need the status bar, art or an upright view that shows
-      more of the way ahead
+- [x] Widescreen in levels: 48 more pixels on each side, with the objects that the original hides there
+- [ ] Something at the sides of the title, story and briefing screens, which stay 160 pixels wide

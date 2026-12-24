@@ -107,6 +107,15 @@ half-way. A saved game is those two, about 50 KB, with a checksum. If the hardwa
 raise `VERSION` in `port/state.c`: older saved games are then refused. Rewind keeps what changed each frame, up to two minutes. To go on from one,
 the port leaves the game with `longjmp` and calls `ResumeLevel`.
 
+## Widescreen (port)
+Nothing in the game changes; `HwDrawWide` only draws more of what is there. The field is the picture's first 120 pixels,
+the status bar (the window) the last 40. Objects live from about 40 pixels left of the field to 48 right of it, and the
+original hides those; `moreSprites` has them all, so there is no flicker in this mode.
+- The ground is 128 pixels wide and the other half of its map is empty tiles (`$db`, `$0f`): it goes on mirrored, darker.
+- The bosses' maps are whole, 256 pixels wide, and are shown as they are.
+- The bomb's blast is on the other map, beside the status bar, cut off where the field ends. The rest of it comes from
+  its picture in the ROM (`BlastTile`).
+
 ## Bugs of the original, kept in the C
 The port can fix the first three (`fixes` in `game/objects.h`); all are off by default.
 - **Ship hits.** After something hits the ship, the sound call loses the registers with the ship's left and right edges:

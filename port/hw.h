@@ -8,6 +8,7 @@
 enum { SCREEN_W = 160, SCREEN_H = 144 };
 
 void HwReset(void);
+bool HwInLevel(void);       /* the picture is a level's: the field and the status bar */
 u8 HwRead(u8 reg);          /* the buttons and the timer are the host's */
 void HwWrite(u8 reg, u8 value);
 
@@ -15,8 +16,14 @@ void HwWrite(u8 reg, u8 value);
  * Colors are the hardware's: 5 bits each, red lowest. */
 void HwDrawFrame(u16 pixels[SCREEN_H][SCREEN_W]);
 
-/* Sprites to draw in place of the 40 in mem.oam (NULL: those), and if there may be more than 10 on a line. */
-void HwSprites(const u8 *list, int count, bool all);
+/* Not the hardware's: in a level, the picture with up to WIDE_SIDE more pixels left and right of the field, and
+ * the status bar at the end. Elsewhere it is as ever. Gives back how wide it is. */
+enum { WIDE_SIDE = 48, WIDE_W = SCREEN_W + 2 * WIDE_SIDE }; /* 16:9 */
+int HwDrawWide(u16 pixels[SCREEN_H][WIDE_W], int side);
+
+/* Sprites to draw in place of the 40 in mem.oam, as many on a line as there are. NULL: those 40. */
+struct Sprite;
+void HwSprites(const struct Sprite *list, int count);
 
 /* The registers, colors and channels; the size is that of this build only. */
 int HwStateSize(void);

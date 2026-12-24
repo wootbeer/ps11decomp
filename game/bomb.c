@@ -4,6 +4,17 @@
  * picture in the ROM; which part depends on where the ship is. */
 enum { BLAST_GFX = 0x42c9, FLASH_COLORS = 0x4209, FLASH_PALETTES = 3 };
 
+static u8 BlastColumn(u8 x) { return ((s8)(0x2c - x) >> 3) + 0x10; }
+
+/* For the wide picture: a tile of the blast and its attributes, `column` counted from the field's left. */
+const u8 *BlastTile(int row, int column)
+{
+    enum { ROW_TILES = 20 };
+    column += BlastColumn(wBombX);
+    if (column < 0 || column >= ROW_TILES) column = 0; /* an empty one */
+    return Rom(1, BLAST_GFX + (row * ROW_TILES + column) * 2);
+}
+
 void DropBomb(void)
 {
     if (wBombFlash || wBombTimer || !wBombs) return;
@@ -12,8 +23,7 @@ void DropBomb(void)
     PlaySfx(SFX_BOMB_DROPPED);
     wBombTimer = 0x28;
     wBombX = hShipX.hi;
-    u8 column = ((s8)(0x2c - hShipX.hi) >> 3) + 0x10;
-    wBombGfxSrc = BLAST_GFX + column * 2;
+    wBombGfxSrc = BLAST_GFX + BlastColumn(wBombX) * 2;
     wBombGfxDest = 0x9c10;
     wBombY = hShipY.hi - 0x20;
     wBombFlashScrollY = 0x60 - wBombY;

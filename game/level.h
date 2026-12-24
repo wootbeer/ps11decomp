@@ -60,13 +60,18 @@ void FadeIn(void);
 void FadeOut(void);
 void FadeToWhite(void);
 void DrawSprites(void);
+enum { BLAST_ROWS = 10 };
+const u8 *BlastTile(int row, int column);
 /* Not in the original: all the sprites of a frame, also those that wait for the next one as the hardware has
  * only 40. The first is in front. */
 enum { MORE_SPRITES = 512 };
 extern struct MoreSprites {
     bool on;
     int count;
-    u8 sprites[MORE_SPRITES][4]; /* as in wOamA */
+    struct Sprite {
+        s16 x;                   /* the hardware's, but also left and right of what it shows */
+        u8 y, tile, attrs;
+    } sprites[MORE_SPRITES];
     u8 oam[0xa0];                /* what wOamA is as long as they are up to date */
 } moreSprites;
 void SetStatForFrame(void);

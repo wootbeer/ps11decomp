@@ -19,7 +19,7 @@ enum { SCALE_WHOLE, SCALE_FIT };
 enum { FILTER_NONE, FILTER_GRID, FILTER_SCANLINES, FILTER_SMOOTH };
 /* Everything that isn't as in the original is off (0) by default. */
 extern struct Settings {
-    int full_screen, scale, filter, lcd_colors, all_sprites;
+    int full_screen, scale, filter, lcd_colors, all_sprites, wide;
     int volume, rumble;
     int rapid_fire, endless_lives, endless_armor, endless_bombs;
     int fix_items, fix_ship_hits, fix_bomb;

@@ -52,7 +52,15 @@ void ApplySettings(void)
         SDL_SetWindowFullscreen(window, full);
     }
     if (audio) SDL_SetAudioStreamGain(audio, settings.volume * settings.volume / 100.0f);
-    moreSprites.on = settings.all_sprites;
+    static int wide;
+    if (wide != settings.wide) { /* a window gets as wide as it needs, at the same height */
+        int w, h, new_w;
+        wide = settings.wide;
+        SDL_GetWindowSize(window, &w, &h);
+        new_w = h * (wide ? WIDE_W : SCREEN_W) / SCREEN_H;
+        if (!full && (wide ? w < new_w : w > new_w)) SDL_SetWindowSize(window, new_w, h);
+    }
+    moreSprites.on = settings.all_sprites || settings.wide; /* the 40 don't have those at the sides */
     fixes = (struct Fixes){.items = settings.fix_items, .shipHits = settings.fix_ship_hits, .bomb = settings.fix_bomb};
 }
 
@@ -415,7 +423,7 @@ int main(int argc, char **argv)
 
     HwReset();
     int how = setjmp(start); /* the game comes back here when it starts over */
-    HwSprites(NULL, 0, false);
+    HwSprites(NULL, 0);
     level_on = false;
     if (how == START_RESUME) ResumeLevel();
     LevelFrame(false);
