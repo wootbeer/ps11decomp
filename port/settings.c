@@ -56,6 +56,7 @@ void LoadSettings(void)
     }
     SDL_free(text);
     settings.start_lives = SDL_max(settings.start_lives, 3);
+    settings.slot = SDL_max(settings.slot, 1);
 }
 
 void SaveSettings(void)

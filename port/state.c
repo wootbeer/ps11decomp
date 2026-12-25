@@ -116,7 +116,7 @@ bool StateInLevel(void) { return have && playing_now; }
 
 typedef struct {
     char mark[8];
-    Uint32 version, size, check, unused;
+    Uint32 version, size, check, helped;
 } Header;
 enum { VERSION = 1 };
 static const char mark[8] = "PS11SAVE";
@@ -132,7 +132,7 @@ static char *SlotPath(int slot)
 bool SaveSlot(int slot)
 {
     if (!StateInLevel()) return false;
-    Header h = {.version = VERSION, .size = state_size, .check = SDL_crc32(0, latest.data, state_size)};
+    Header h = {.version = VERSION, .size = state_size, .check = SDL_crc32(0, latest.data, state_size), .helped = helped};
     memcpy(h.mark, mark, sizeof mark);
     char *path = SlotPath(slot), *temp;
     SDL_asprintf(&temp, "%s.new", path);
@@ -146,7 +146,7 @@ bool SaveSlot(int slot)
 }
 
 /* The file's state, to SDL_free, or NULL. */
-static u8 *ReadSlot(int slot)
+static u8 *ReadSlot(int slot, bool *was_helped)
 {
     size_t size;
     char *path = SlotPath(slot);
@@ -159,6 +159,7 @@ static u8 *ReadSlot(int slot)
         memcpy(&h, file, sizeof h);
         if (!memcmp(h.mark, mark, sizeof mark) && h.version == VERSION && h.size == (Uint32)want &&
             h.check == SDL_crc32(0, file + sizeof h, want)) {
+            if (was_helped) *was_helped = h.helped;
             memmove(file, file + sizeof h, want);
             return file;
         }
@@ -169,7 +170,7 @@ static u8 *ReadSlot(int slot)
 
 bool LoadSlot(int slot)
 {
-    u8 *data = ReadSlot(slot);
+    u8 *data = ReadSlot(slot, &helped);
     if (!data) return false;
     state_size = MEMORY + HwStateSize();
     memcpy(latest.data, data, state_size);
@@ -186,7 +187,7 @@ bool SlotInfo(int slot, char *text, size_t size)
     SDL_PathInfo info;
     bool there = SDL_GetPathInfo(path, &info) && info.type == SDL_PATHTYPE_FILE;
     SDL_free(path);
-    u8 *data = there ? ReadSlot(slot) : NULL;
+    u8 *data = there ? ReadSlot(slot, NULL) : NULL;
     if (!data) {
         SDL_strlcpy(text, there ? "(can't be read)" : "(empty)", size);
         return false;

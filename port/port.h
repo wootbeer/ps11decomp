@@ -96,6 +96,7 @@ enum { MENU_CONTINUE, MENU_RESUME, MENU_START_OVER, MENU_LEVEL, MENU_QUIT };
 int RunMenu(SDL_Window *window, SDL_Renderer *renderer, int *level); /* what to do then */
 
 /* ---- main.c ---- */
+extern bool helped;                     /* some of this score was made with the endless options */
 void ApplySettings(void);
 void TryVolume(float of);               /* a tone, as loud as the volume times this */
 void QuitProgram(int code);

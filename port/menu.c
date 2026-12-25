@@ -17,6 +17,7 @@ static bool pressed, back, drawing;
 static int result, chosen_level;
 static bool done;
 static const char *message;
+static bool pointer_down;
 static int waiting_for = -1;    /* the action that gets a new button */
 static float scale, left, top, screen_w, screen_h;
 static int height;              /* in letters: HEIGHT, or more if the page has many rows */
@@ -377,6 +378,8 @@ static void Move(int by)
 /* x, y: 0 to 1 */
 static void Pointer(float x, float y)
 {
+    if (!pointer_down) return; /* it opened the menu, and is only now lifted */
+    pointer_down = false;
     if (waiting_for >= 0) {
         waiting_for = -1;
         message = NULL;
@@ -394,9 +397,19 @@ static void Pointer(float x, float y)
 
 static void Key(const SDL_KeyboardEvent *k)
 {
+    if (k->scancode == SDL_SCANCODE_F11 || (k->scancode == SDL_SCANCODE_RETURN && k->mod & SDL_KMOD_ALT)) {
+        if (k->repeat) return;
+        settings.full_screen = !settings.full_screen;
+        ApplySettings();
+        return;
+    }
     if (waiting_for >= 0) {
         if (k->repeat) return;
-        if (k->scancode == SDL_SCANCODE_AC_BACK) waiting_for = -1;
+        if (k->scancode == SDL_SCANCODE_AC_BACK) {
+            waiting_for = -1;
+            message = NULL;
+        } else if (k->scancode == SDL_SCANCODE_LALT || k->scancode == SDL_SCANCODE_RALT || k->scancode == SDL_SCANCODE_LGUI ||
+                   k->scancode == SDL_SCANCODE_RGUI) message = "Not that one: it is for the system.";
         else Bind(k->scancode, 0);
         return;
     }
@@ -470,6 +483,7 @@ int RunMenu(SDL_Window *window, SDL_Renderer *r, int *level)
     done = false;
     turn = 0;
     pressed = back = false;
+    pointer_down = false;
     ReadSlots();
     SDL_ShowCursor();
     ReleaseTouch();
@@ -483,6 +497,7 @@ int RunMenu(SDL_Window *window, SDL_Renderer *r, int *level)
             case SDL_EVENT_GAMEPAD_BUTTON_DOWN: PadButton(e.gbutton.button); break;
             case SDL_EVENT_GAMEPAD_AXIS_MOTION: Axis(&e.gaxis); break;
             case SDL_EVENT_GAMEPAD_ADDED: case SDL_EVENT_GAMEPAD_REMOVED: InputEvent(&e); break;
+            case SDL_EVENT_MOUSE_BUTTON_DOWN: case SDL_EVENT_FINGER_DOWN: pointer_down = true; break;
             case SDL_EVENT_MOUSE_BUTTON_UP: {
                 int w, h;
                 SDL_GetWindowSize(window, &w, &h);
