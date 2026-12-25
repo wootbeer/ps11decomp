@@ -25,6 +25,7 @@ __pycache__/
 android/build/
 *.apk
 *.keystore
+*.jks
 
 # editors
 .vs/
