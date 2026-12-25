@@ -17,7 +17,9 @@ void DefaultBindings(void)
         {"Start", "start", KEYS(SDL_SCANCODE_RETURN, SDL_SCANCODE_KP_ENTER), {SDL_GAMEPAD_BUTTON_START, -1, -1}},
         {"This menu", "menu", KEYS(SDL_SCANCODE_ESCAPE, SDL_SCANCODE_F1), {SDL_GAMEPAD_BUTTON_RIGHT_STICK, SDL_GAMEPAD_BUTTON_GUIDE, -1}},
         {"Rewind", "rewind", KEYS(SDL_SCANCODE_R), {PAD_LEFT_TRIGGER, -1, -1}},
-        {"Fast", "fast", KEYS(SDL_SCANCODE_F), {PAD_RIGHT_TRIGGER, -1, -1}}
+        {"Fast", "fast", KEYS(SDL_SCANCODE_F), {PAD_RIGHT_TRIGGER, -1, -1}},
+        {"Quick save", "quick save", KEYS(SDL_SCANCODE_F5), {-1, -1, -1}},
+        {"Quick load", "quick load", KEYS(SDL_SCANCODE_F9), {-1, -1, -1}}
     };
     SDL_memcpy(bindings, defaults, sizeof bindings);
 }
@@ -98,10 +100,58 @@ static unsigned PadActions(void)
     return TurnedKeys(result);
 }
 
-unsigned ActionsDown(void) { return KeyboardActions() | PadActions() | TouchActions(); }
+/* Outside the levels A chooses and B goes back, but fire (B) is where a gamepad has the button to choose with:
+ * there the two change places. Only while both are up, or a press would become the other's. */
+static unsigned ChoosingKeys(unsigned pad, bool level)
+{
+    static bool changed;
+    const int *fire = bindings[5].pad; /* not if the player has it otherwise */
+    if (fire[0] != SDL_GAMEPAD_BUTTON_SOUTH && fire[1] != SDL_GAMEPAD_BUTTON_SOUTH) return pad;
+    if (!(pad & (KEY_A | KEY_B))) changed = !level;
+    if (!changed) return pad;
+    return (pad & ~(unsigned)(KEY_A | KEY_B)) | (pad & KEY_A ? KEY_B : 0) | (pad & KEY_B ? KEY_A : 0);
+}
+
+static bool pad_in_use;
+bool PadInUse(void) { return pad_in_use; }
+
+unsigned ActionsDown(bool level)
+{
+    unsigned keyboard = KeyboardActions(), pad = ChoosingKeys(PadActions(), level), touch = TouchActions();
+    if (pad) pad_in_use = true;
+    else if (keyboard || touch) pad_in_use = false;
+    return keyboard | pad | touch;
+}
+
+/* The phone's own. Elsewhere this could be a wheel or a joystick that nobody uses. */
+static void ShakePhone(float strength, int ms)
+{
+#ifdef SDL_PLATFORM_ANDROID
+    static SDL_Haptic *phone;
+    static bool tried;
+    if (!tried) {
+        tried = true;
+        int count = 0;
+        SDL_HapticID *ids = SDL_InitSubSystem(SDL_INIT_HAPTIC) ? SDL_GetHaptics(&count) : NULL;
+        for (int i = 0; i < count && !phone; i++) {
+            const char *name = SDL_GetHapticNameForID(ids[i]);
+            if (name && !SDL_strcmp(name, "VIBRATOR_SERVICE")) phone = SDL_OpenHaptic(ids[i]);
+        }
+        SDL_free(ids);
+        if (phone) SDL_InitHapticRumble(phone);
+    }
+    if (phone) SDL_PlayHapticRumble(phone, strength, ms);
+#else
+    (void)strength;
+    (void)ms;
+#endif
+}
+
+void Buzz(void) { ShakePhone(0.4f, 15); }
 
 void Rumble(float strength, int ms)
 {
+    if (TouchShown()) ShakePhone(strength, ms);
     int count = 0;
     SDL_JoystickID *ids = SDL_GetGamepads(&count);
     for (int i = 0; i < count; i++) {

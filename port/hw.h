@@ -30,6 +30,9 @@ int HwStateSize(void);
 void HwSaveState(u8 *to);
 void HwLoadState(const u8 *from);
 
+/* How loud each channel is, 0 to 1; not the hardware's, and not part of its state. */
+extern float hwVolumes[4];
+
 /* One frame's sound as this many samples: left and right, -1 to 1. */
 void HwSound(float *samples, int count);
 

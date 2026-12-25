@@ -186,6 +186,7 @@ static inline u16 RomWord(const u8 *p) { return p[0] | p[1] << 8; }
 /* In RAM bank 1 */
 #define wSfxTable (((Word *)&WRAM1(0xdf82))->v)
 #define wSfxBank (((Word *)&WRAM1(0xdf84))->v)
+#define wChannelsFree WRAM1(0xdf81)    /* a bit for each that no sound effect has */
 #define wPalette (&WRAM1(0xd000))      /* 8 palettes of 4 colors for the map, 8 for sprites */
 #define wSpritePalette (&WRAM1(0xd080))
 #define wFadedPalette (&WRAM1(0xd100))

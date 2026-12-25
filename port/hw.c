@@ -352,6 +352,8 @@ static double Run(int i, double clocks)
     return sum / clocks;
 }
 
+float hwVolumes[4] = {1, 1, 1, 1};
+
 void HwSound(float *samples, int count)
 {
     enum { CLOCKS_A_FRAME = 70224 };
@@ -362,7 +364,7 @@ void HwSound(float *samples, int count)
         u8 pan = regs[IO_NR51];
         for (int i = 0; i < CHANNELS; i++) {
             if (!ch[i].dac) continue;
-            double v = Run(i, clocks) / 7.5 - 1;
+            double v = (Run(i, clocks) / 7.5 - 1) * hwVolumes[i];
             if (pan >> i & 0x10) side[0] += v;
             if (pan >> i & 0x01) side[1] += v;
         }

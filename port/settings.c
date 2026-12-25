@@ -1,12 +1,16 @@
 /* The player's settings and buttons, in settings.txt: a line each, name = value. */
 #include "port.h"
 
-struct Settings settings = {.volume = 10, .start_lives = 4, .slot = 1};
+struct Settings settings = {.volume = 10, .music = 10, .effects = 10, .pause_away = 1, .start_lives = 4, .slot = 1};
 
 static const struct { const char *name; int *value, most; } lines[] = {
     {"full screen", &settings.full_screen, 1}, {"scale", &settings.scale, 1}, {"filter", &settings.filter, 3},
     {"lcd colors", &settings.lcd_colors, 1}, {"wide", &settings.wide, 1}, {"tall", &settings.tall, 1}, {"turn", &settings.turn, 2},
     {"turn pad", &settings.turn_pad, 1}, {"all sprites", &settings.all_sprites, 1}, {"volume", &settings.volume, 10},
+    {"music", &settings.music, 10}, {"effects", &settings.effects, 10}, {"pause away", &settings.pause_away, 1},
+    {"touch off", &settings.touch_off, 1}, {"touch size", &settings.touch_size, 2}, {"touch look", &settings.touch_look, 2},
+    {"touch mirrored", &settings.touch_mirrored, 1}, {"touch raised", &settings.touch_raised, 3}, {"touch buzz", &settings.touch_buzz, 1},
+    {"hints", &settings.hints, HINTS}, {"window width", &settings.window_w, 1 << 14}, {"window height", &settings.window_h, 1 << 14},
     {"rumble", &settings.rumble, 1}, {"rapid fire", &settings.rapid_fire, 1}, {"endless lives", &settings.endless_lives, 1},
     {"endless armor", &settings.endless_armor, 1}, {"endless bombs", &settings.endless_bombs, 1}, {"fix six items", &settings.fix_items, 1},
     {"fix ship hits", &settings.fix_ship_hits, 1}, {"fix bomb", &settings.fix_bomb, 1},

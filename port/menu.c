@@ -7,7 +7,7 @@
 enum { WIDTH = 40, HEIGHT = 22, LETTER = 8, ROW = 11 }; /* of the text */
 
 typedef void Page(void);
-static Page Top, Saves, Levels, Picture, Play, Fixes, Buttons;
+static Page Top, Saves, Levels, Picture, Play, Fixes, Buttons, Touch;
 
 static SDL_Renderer *renderer;
 static Page *page;
@@ -19,6 +19,7 @@ static bool done;
 static const char *message;
 static int waiting_for = -1;    /* the action that gets a new button */
 static float scale, left, top, screen_w, screen_h;
+static int height;              /* in letters: HEIGHT, or more if the page has many rows */
 
 static void Letters(float x, float y, const char *text, Uint32 color)
 {
@@ -68,6 +69,15 @@ static void Number(const char *label, int *value, int least, int most)
     if (by) *value = pressed && *value == most ? least : SDL_clamp(*value + by, least, most);
 }
 
+static void Volume(const char *label, int *value)
+{
+    int before = *value;
+    Number(label, value, 0, 10);
+    if (*value == before) return;
+    ApplySettings();
+    TryVolume(value == &settings.volume ? 1 : *value * *value / 100.0f);
+}
+
 static void Go(Page *to)
 {
     if (page == Top) top_selected = selected;
@@ -87,6 +97,17 @@ static void BackRow(void)
     if (Row("Back", NULL) || back) Go(Top);
 }
 
+static bool HasTouch(void)
+{
+    static int has = -1;
+    if (has < 0) {
+        int count = 0;
+        SDL_free(SDL_GetTouchDevices(&count));
+        has = count > 0;
+    }
+    return has;
+}
+
 static void Top(void)
 {
     if (Row("Go on playing", NULL) || back) Finish(MENU_CONTINUE);
@@ -95,6 +116,7 @@ static void Top(void)
     if (Row("Picture and sound", NULL)) Go(Picture);
     if (Row("Play", NULL)) Go(Play);
     if (Row("Buttons", NULL)) Go(Buttons);
+    if (HasTouch() && Row("Touch buttons", NULL)) Go(Touch);
     if (Row("Back to the title", NULL)) Finish(MENU_START_OVER);
     if (Row("Quit", NULL)) Finish(MENU_QUIT);
 }
@@ -163,7 +185,9 @@ static void Picture(void)
     Choice("Filter", &settings.filter, 4, filters);
     Choice("Colors", &settings.lcd_colors, 2, colors);
     Choice("Sprites", &settings.all_sprites, 2, sprites);
-    Number("Volume", &settings.volume, 0, 10);
+    Volume("Volume", &settings.volume);
+    Volume("Music", &settings.music);
+    Volume("Sound effects", &settings.effects);
     BackRow();
 }
 
@@ -175,7 +199,8 @@ static void Play(void)
     OnOff("Endless bombs", &settings.endless_bombs);
     OnOff("Rewind button", &settings.rewind);
     OnOff("Fast forward button", &settings.fast_forward);
-    OnOff("Gamepad rumble", &settings.rumble);
+    OnOff("Rumble", &settings.rumble);
+    OnOff("Pause when you switch away", &settings.pause_away);
     if (Row("Fixes of the original's bugs", NULL)) Go(Fixes);
     BackRow();
 }
@@ -194,7 +219,7 @@ static void Fixes(void)
     OnOff("What the bomb hits", &settings.fix_bomb);
     if (Row("Back", NULL) || back) {
         Go(Play);
-        selected = 7;
+        selected = 8;
     }
     if (drawing && selected < (int)SDL_arraysize(notes)) {
         Letters(2 * LETTER, RowY(rows + 1), notes[selected], 0x6a7690);
@@ -213,6 +238,24 @@ static void ButtonNames(const Binding *b, char *text, size_t size)
     SDL_snprintf(text, size, "%-13.13s %-11.11s", key, PadButtonName(b->pad[0]));
 }
 
+static void Touch(void)
+{
+    static const char *const shows[] = {"When you touch", "Never"};
+    static const char *const sizes[] = {"Normal", "Small", "Large"};
+    static const char *const looks[] = {"Normal", "Faint", "Strong"};
+    static const char *const sides[] = {"Left", "Right"};
+    static const char *const heights[] = {"Low", "Higher", "High", "Very high"};
+    Choice("Show them", &settings.touch_off, 2, shows);
+    Choice("Size", &settings.touch_size, 3, sizes);
+    Choice("Look", &settings.touch_look, 3, looks);
+    Choice("Stick", &settings.touch_mirrored, 2, sides);
+    Choice("Height, phone sideways", &settings.touch_raised, 4, heights);
+#ifdef SDL_PLATFORM_ANDROID
+    OnOff("Buzz when pressed", &settings.touch_buzz);
+#endif
+    BackRow();
+}
+
 static void Buttons(void)
 {
     char text[48];
@@ -220,7 +263,7 @@ static void Buttons(void)
         ButtonNames(&bindings[i], text, sizeof text);
         if (Row(bindings[i].label, waiting_for == i ? "Press a key or button" : text) && pressed) {
             waiting_for = i;
-            message = NULL;
+            message = "A tap or click leaves it as it is.";
         }
     }
     if (Row("All as they were", NULL)) {
@@ -235,7 +278,7 @@ static void Buttons(void)
 static void Bind(int key, int pad)
 {
     Binding *b = &bindings[waiting_for];
-    int menu = SDL_arraysize(bindings) - 3;
+    const int menu = ACTION_MENU_BIT;
     for (int i = 0; i < ACTIONS; i++) {
         for (int k = 0; k < KEYS_AN_ACTION; k++) {
             bool same = key ? bindings[i].keys[k] == key : bindings[i].pad[k] == pad;
@@ -254,29 +297,42 @@ static void Bind(int key, int pad)
         else b->pad[k] = k ? -1 : pad;
     }
     waiting_for = -1;
+    message = NULL;
+}
+
+/* How many rows the page has: nothing is selected, so nothing happens. */
+static void Measure(void)
+{
+    int was = selected;
+    selected = -1;
+    rows = 0;
+    page();
+    selected = was;
+    height = SDL_max(HEIGHT, (int)(RowY(rows) / LETTER) + 3);
 }
 
 static void Draw(void)
 {
     static const struct { Page *page; const char *title; } titles[] = {
         {Top, "PROJECT S-11"}, {Saves, "SAVE AND LOAD"}, {Levels, "CHOOSE A LEVEL"}, {Picture, "PICTURE AND SOUND"},
-        {Play, "PLAY"}, {Fixes, "FIXES"}, {Buttons, "BUTTONS"}
+        {Play, "PLAY"}, {Fixes, "FIXES"}, {Buttons, "BUTTONS"}, {Touch, "TOUCH BUTTONS"}
     };
     int w, h;
+    Measure();
     StartScreen();
     SDL_GetCurrentRenderOutputSize(renderer, &w, &h);
     screen_w = w;
     screen_h = h;
-    scale = SDL_min((float)w / (WIDTH * LETTER), (float)h / (HEIGHT * LETTER));
+    scale = SDL_min((float)w / (WIDTH * LETTER), (float)h / (height * LETTER));
     scale = scale >= 1 ? SDL_floorf(scale) : scale;
     left = SDL_floorf((w - WIDTH * LETTER * scale) / 2);
-    top = SDL_floorf((h - HEIGHT * LETTER * scale) / 2);
+    top = SDL_floorf((h - height * LETTER * scale) / 2);
 
     DrawPicture();
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 130);
     SDL_RenderFillRect(renderer, NULL);
-    SDL_FRect panel = {left, top, WIDTH * LETTER * scale, HEIGHT * LETTER * scale};
+    SDL_FRect panel = {left, top, WIDTH * LETTER * scale, height * LETTER * scale};
     SDL_SetRenderDrawColor(renderer, 18, 24, 44, 235);
     SDL_RenderFillRect(renderer, &panel);
 
@@ -289,11 +345,12 @@ static void Draw(void)
         Letters((WIDTH - 2 - (float)SDL_strlen(best)) * LETTER, LETTER, best, 0x9aa6c0);
     }
     if (page == Buttons) Letters((WIDTH - 2 - 25) * LETTER, LETTER, "Keyboard      Gamepad", 0x6a7690);
+    if (page == Top) Letters(2 * LETTER, (height - 1.3f) * LETTER, "Version " PORT_VERSION, 0x6a7690);
     drawing = true;
     rows = 0;
     page();
     drawing = false;
-    if (message) Letters(2 * LETTER, (HEIGHT - 1.3f) * LETTER, message, 0xffaa28);
+    if (message) Letters(2 * LETTER, (height - 1.3f) * LETTER, message, 0xffaa28);
     SDL_SetRenderScale(renderer, 1, 1);
     ShowScreen();
 }
@@ -320,6 +377,11 @@ static void Move(int by)
 /* x, y: 0 to 1 */
 static void Pointer(float x, float y)
 {
+    if (waiting_for >= 0) {
+        waiting_for = -1;
+        message = NULL;
+        return;
+    }
     ScreenPoint(&x, &y);
     x *= screen_w;
     y *= screen_h;
@@ -424,11 +486,11 @@ int RunMenu(SDL_Window *window, SDL_Renderer *r, int *level)
             case SDL_EVENT_MOUSE_BUTTON_UP: {
                 int w, h;
                 SDL_GetWindowSize(window, &w, &h);
-                if (waiting_for < 0) Pointer(e.button.x / w, e.button.y / h);
+                Pointer(e.button.x / w, e.button.y / h);
                 break;
             }
             case SDL_EVENT_FINGER_UP:
-                if (waiting_for < 0) Pointer(e.tfinger.x, e.tfinger.y);
+                Pointer(e.tfinger.x, e.tfinger.y);
                 break;
             }
             if (turn || pressed || back) Act();
