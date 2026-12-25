@@ -6,6 +6,7 @@
  * A script has a line for each step: "FRAMES KEYS [shot]", KEYS being any of UDLRABSs
  * (S is Start, s Select) or "-" for none; "shot" saves a picture after the step.
  *
+ * "patch BANK:ADDRESS VALUE" changes a byte of the ROM,
  * "poke ADDRESS VALUE" (hex) writes a byte of RAM once, "hold ADDRESS VALUE" before every
  * frame from there on.
  *
@@ -194,8 +195,9 @@ static int play(int argc, char **argv)
     int frames, total = 0;
     while (fgets(line, sizeof line, f)) {
         extra[0] = 0;
-        unsigned a, v;
+        unsigned b, a, v;
         if (sscanf(line, "poke %x %x", &a, &v) == 2) { poke(a, v); continue; }
+        if (sscanf(line, "patch %x:%x %x", &b, &a, &v) == 3) { check_patch(b, a, v); continue; }
         if (sscanf(line, "hold %x %x", &a, &v) == 2 && hold_count < 32) {
             holds[hold_count].a = a; holds[hold_count++].v = v;
             continue;

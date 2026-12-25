@@ -616,7 +616,7 @@ ffba hHazeScrollY
 1e:4c4f PlaySfx ; a: the effect
 1e:4c73 HoldWaveChannel
 1e:4c8b FreeWaveChannel
-1e:4c98 SilenceFreeChannels
+1e:4c98 SilenceEffects
 1e:4cf2 StopMusic
 1e:4d51 ResumeMusic
 

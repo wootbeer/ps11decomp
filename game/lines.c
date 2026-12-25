@@ -16,6 +16,14 @@ void HeatHaze(int step)
     WriteIo(IO_LYC, ReadIo(IO_LYC) + 2);
 }
 
+/* Never used: starts the haze at a step that moves on every 16 frames, so that the wave would climb. */
+void HeatHazeSelect(void)
+{
+    int step = ++wHeatHazeStep >> 4;
+    if (step == 10) step = wHeatHazeStep = 0;
+    if (step < 10) HeatHaze(step);
+}
+
 /* Before a boss: the scroll of every second line comes from a table. */
 static void Warp(void)
 {

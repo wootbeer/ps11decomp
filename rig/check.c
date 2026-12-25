@@ -85,6 +85,27 @@ CALL(UpdateWarp, UpdateWarp())
 CALL(FadeIn, FadeIn())
 CALL(FadeOut, FadeOut())
 CALL(FadeToWhite, FadeToWhite())
+/* What the original has but never uses. */
+CALL(FadeFromWhite, FadeFromWhite())
+CALL(HeatHazeSelect, HeatHazeSelect())
+CALL(HoldWaveChannel, HoldWaveChannel())
+CALL(FreeWaveChannel, FreeWaveChannel())
+CALL(SilenceEffects, SilenceEffects())
+CALL(ResumeMusic, ResumeMusic())
+CALL(UpdateMapInPlace, UpdateMapInPlace())
+CALL(Nothing, (void)0)
+/* At power-on; it ends at Main. In the C it is without the stack, the ROM bank and the jumps and copy routine in HRAM. */
+static void Run_ClearMemory(const Regs *r)
+{
+    ClearMemory(reg_a, r->d, r->e);
+    memcpy(mem.wram[0] + 0x140, ram + 0x140, 0x60);
+    memcpy(mem.hram, hram, 10);
+    mem.hram[0x13] = hram[0x13];
+    mem.hram[0x1b] = mem.hram[0x1e] = mem.hram[0x21] = 0xc3;
+    mem.hram[0x1c] = 0xa1; mem.hram[0x1d] = 0x21; mem.hram[0x22] = 0xa6; mem.hram[0x23] = 0x21;
+}
+/* On the first Game Boy. It never returns, so its bank stays in. */
+static void Run_ColorOnlyScreen(const Regs *r) { (void)r; ColorOnlyScreen(); mem.hram[0x13] = 0x0b; }
 CALL(DrawSprites, DrawSprites())
 CALL(SetStatForFrame, SetStatForFrame())
 CALL(SpawnMiniBoss, SpawnMiniBoss())
@@ -140,6 +161,9 @@ static Routine routines[] = {
     R(1, 0x55af, StartLevel), R(1, 0x5628, PlayLevelFrame), R(1, 0x5c0b, RunPlayerFunc),
     R(1, 0x5c18, StopMapScroll), R(1, 0x5c2e, StartMapScroll), R(1, 0x5dda, ClearStateVars),
     R(4, 0x4a68, FadeIn), R(4, 0x4a70, FadeOut), R(4, 0x4ac7, FadeToWhite), R(4, 0x4bca, DrawSprites),
+    R(4, 0x4abf, FadeFromWhite), R(4, 0x4d0e, HeatHazeSelect), R(0x1e, 0x4c73, HoldWaveChannel), R(0x1e, 0x4c8b, FreeWaveChannel),
+    R(0x1e, 0x4c98, SilenceEffects), R(0x1e, 0x4d51, ResumeMusic), R(1, 0x56d3, UpdateMapInPlace), R(1, 0x4ef5, Nothing),
+    R(1, 0x4200, ColorOnlyScreen), R(1, 0x5c45, ClearMemory),
     R(4, 0x4cf1, SetStatForFrame), R(0x18, 0x6931, UpdateWarp),
     R(9, 0x4f65, SpawnMiniBoss), R(9, 0x505e, UpdateMiniBoss),
     R(0, 0x0c88, ShowSunsoftLogo), R(0, 0x105d, ShowParagonLogo), R(6, 0x5e08, TitleScreen), R(6, 0x60ee, DrawMenu),
@@ -169,7 +193,7 @@ static Routine routines[] = {
     O(0x5fce),
 };
 enum { ROUTINES = sizeof routines / sizeof *routines, OBJECT_DONE = 0x44e5, EXPLOSION_DONE = 0x4470,
-       LEVEL_LOOP = 0x5628 };
+       LEVEL_LOOP = 0x5628, MAP_DONE = 0x57b0, COLOR_ONLY_LOOP = 0x7f7e, MAIN = 0x4040 };
 
 /* ---- The hardware registers ---- */
 
@@ -269,7 +293,7 @@ typedef struct {
     uint8_t a;
     uint16_t sp, ret;
     unsigned read_at, write_at;
-    bool started;
+    bool started, waited;
 } Call;
 
 static Call calls[16];
@@ -383,6 +407,14 @@ static void finish(Call *k, bool carry, uint8_t a, bool returned)
 /* What a script changes must not change in the middle of a call. */
 static struct { uint16_t addr; uint8_t value; } pokes[256];
 static int poke_count;
+/* The C reads the same ROM. */
+void check_patch(uint8_t bank, uint16_t addr, uint8_t value)
+{
+    size_t size;
+    uint8_t *data = GB_get_direct_access(gb, GB_DIRECT_ACCESS_ROM, &size, NULL);
+    data[addr < 0x4000 ? addr : bank * 0x4000 + addr - 0x4000] = value;
+}
+
 void check_poke(uint16_t addr, uint8_t value)
 {
     if (!depth) {
@@ -408,6 +440,13 @@ void check_exec(uint16_t addr, uint8_t op)
         if (is_object(k->routine)) done = gb->sp == k->sp && (addr == OBJECT_DONE || addr == EXPLOSION_DONE);
         if (k->routine->run == Run_PlayLevelFrame || k->routine->run == Run_StartLevel)
             done |= addr == LEVEL_LOOP && gb->sp == k->sp && k->started && rom_bank(addr) == 1;
+        if (k->routine->run == Run_UpdateMapInPlace) done = addr == MAP_DONE;
+        if (k->routine->run == Run_ClearMemory) done = addr == MAIN && rom_bank(addr) == 1;
+        if (k->routine->run == Run_ColorOnlyScreen) {
+            bool loop = addr == COLOR_ONLY_LOOP && rom_bank(addr) == 0x0b;
+            done = loop && k->waited; /* once around */
+            if (loop && !done) { k->waited = true; gb->io_registers[GB_IO_IF] |= 1; }
+        }
         k->started = true;
         if (!done) break;
         depth--;
@@ -439,7 +478,7 @@ void check_exec(uint16_t addr, uint8_t op)
     k->ret = ram[gb->sp - 0xc000] | ram[gb->sp - 0xc000 + 1] << 8;
     k->read_at = read_count;
     k->write_at = write_count;
-    k->started = false;
+    k->started = k->waited = false;
     copy_memory(&k->before);
     covered[addr < 0x4000 ? addr : bank * 0x4000 + addr - 0x4000] = 1;
 }
@@ -636,7 +675,7 @@ static void random_sound(uint8_t *bank, uint16_t *addr)
         {-1, 1, -1, 1, 2, 1, 3, 0, 0, 0, 1, 1}, {-1, 1, -1, 1, 2, 1, 3, 0, 0, 0, 1, 1},
         {-1, 1, -1, 1, 2, 1, 3, 0, 0, 0, 17, 1}, {-1, 1, -1, 1, 2, 1, 3, 0, 0, 0, 1, 1}
     };
-    static const signed char music[19] = {-1, 2, 1, 1, 1, 1, 1, -1, 2, -1, 1, -1, -1, -1, -1, 1, 1, 2, 1};
+    static const signed char music[20] = {-1, 2, 1, 1, 1, 1, 1, -1, 2, -1, 1, -1, -1, -1, -1, 1, 1, 2, 1, 1};
     uint8_t *s = &WRAM1(0xdf80);
     for (int i = 0; i < 0x64; i++) if (i < 2 || i > 0x0a) s[i] = rnd(256);
     s[0x0a] = rnd(4) ? 0x4f : rnd(0x48);
@@ -665,7 +704,7 @@ static void random_sound(uint8_t *bank, uint16_t *addr)
     *(Word *)&s[0x2a] = (Word){1 + rnd(31)};
     *(Word *)&s[0x2c] = (Word){INSTRUMENTS};
     *(Word *)&s[0x2e] = (Word){1 + rnd(31)};
-    random_commands(PATTERN, music, 19, PICK(7, 9, 11, 12, 13, 14), true);
+    random_commands(PATTERN, music, 20, PICK(7, 9, 11, 12, 13, 14), true);
     for (int i = 0; i < 0x80; i++) { RAM8(ORDER + i) = rnd(256); RAM8(INSTRUMENTS + i) = rnd(256); }
     *bank = 1;
     *addr = 0x16a4;
@@ -713,6 +752,27 @@ static uint8_t rnd_sprite(void)
     }
 }
 
+/* What the original has but never uses. */
+static void random_leftover(uint8_t *bank, uint16_t *addr)
+{
+    static const struct { uint8_t bank; uint16_t addr; } leftovers[] = {
+        {4, 0x4abf}, {4, 0x4d0e}, {4, 0x4d0e}, {4, 0x4d0e}, {4, 0x4d0e}, {0x1e, 0x4c73}, {0x1e, 0x4c8b}, {0x1e, 0x4c98}, {0x1e, 0x4c98},
+        {0x1e, 0x4d51}, {1, 0x56d3}, {1, 0x56d3}, {1, 0x56d3}, {1, 0x4ef5}, {1, 0x4200}, {1, 0x5c45}
+    };
+    int i = rnd(sizeof leftovers / sizeof *leftovers);
+    if (leftovers[i].bank == 0x1e) random_sound(bank, addr);
+    *bank = leftovers[i].bank;
+    *addr = leftovers[i].addr;
+    wHeatHazeStep = rnd(256);
+    wRowsLeft = rnd(4) ? rnd(0x300) : 0;
+    wMapBank = 1 + rnd(31);
+    wMapPtr = 0x4000 + rnd(0x1fe) * 0x20;
+    wMapColumnDest = 0x9800 + rnd(0x400);
+    wMapColumnSrc = 0xd200 + rnd(0x800);
+    if (rnd(2)) wScrollY &= 0xf8;
+    if (rnd(2)) wScrollTimer = 2;
+}
+
 /* Something of the level's, the bosses' or the sound's. */
 static void random_level_call(uint8_t *bank, uint16_t *addr)
 {
@@ -722,7 +782,7 @@ static void random_level_call(uint8_t *bank, uint16_t *addr)
         {0, 0x140b}, {0, 0x15c9}, {0, 0x15d6}, {0, 0x15ee}, {0x1a, 0x651a}, {6, 0x60ee},
         {1, 0x5cdf}, {1, 0x5cf2}, {1, 0x5cf2}, {1, 0x5e3b}, {1, 0x5e6c}, {1, 0x5e6c}, {1, 0x5f66}, {1, 0x4f44}, {0x1e, 0x4bf7}
     };
-    unsigned pick = rnd(8);
+    unsigned pick = rnd(9);
     HIGH8(0xff9b + 1) = 0xa1; HIGH8(0xff9b + 2) = 0x21; /* the end of VBlank, in a level */
     hKeys &= 0x7f;
     for (int i = 0; i < 0x100; i++) wPalette[i] = rnd(256);
@@ -739,6 +799,8 @@ static void random_level_call(uint8_t *bank, uint16_t *addr)
         random_sound(bank, addr);
     } else if (pick == 6) {
         random_script(bank, addr);
+    } else if (pick == 8) {
+        random_leftover(bank, addr);
     } else {
         int i = rnd(sizeof others / sizeof *others);
         *bank = others[i].bank;
@@ -760,6 +822,7 @@ int check_fuzz(unsigned count, unsigned seed)
     GB_save_state_to_buffer(gb, state);
     rnd_state = seed * 2654435761u | 1;
     on = false;
+    check_patch(0, 0x3f26, 0x83); check_patch(0, 0x3f27, 0x1c); /* a number for the music command that has none */
     unsigned hangs = 0;
     for (unsigned n = 0; n < count; n++) {
         GB_load_state_from_buffer(gb, state, size);
@@ -788,7 +851,7 @@ int check_fuzz(unsigned count, unsigned seed)
         if (level_addr) {
             bank = level_bank;
             addr = level_addr;
-            gb->af = (addr == 0x4f44 ? rnd(8) : addr == 0x60ee ? rnd(7) : rnd(12)) << 8;
+            gb->af = (addr == 0x4f44 ? rnd(8) : addr == 0x60ee ? rnd(7) : addr == 0x5c45 ? PICK(1, 0x11, 0xff) : rnd(12)) << 8;
         }
         GB_write_memory(gb, 0x2000, bank ? bank : 1);
         hram[0x13] = bank ? bank : 1;
@@ -797,6 +860,7 @@ int check_fuzz(unsigned count, unsigned seed)
         GB_write_memory(gb, 0xff70, hram[0x16]);
         /* The screen off, or video RAM is closed part of the time. */
         GB_write_memory(gb, 0xff40, gb->io_registers[GB_IO_LCDC] & 0x7f);
+        if (addr == 0x5c45) GB_write_memory(gb, 0xff40, 0x91); /* which waits to turn it off */
         gb->ime = false;
         gb->halted = false;
         gb->sp = 0xc180;

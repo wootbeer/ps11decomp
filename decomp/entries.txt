@@ -1,5 +1,6 @@
 # Code that tools/codemap.py can't reach by itself: BANK:ADDRESS KIND.
-# "entry" is reached through a pointer; "unused" is code nothing runs, found by reading.
+# "entry" is reached through a pointer; "unused" is code nothing runs, found by reading; "data" is where no code
+# is, though a call before it seems to return.
 00:0000 entry
 00:0063 entry
 00:0c88 entry
@@ -21,6 +22,7 @@
 02:4d20 entry
 00:1c83 unused
 00:15ee unused
+01:4209 data
 01:4ef5 unused
 01:52bc unused
 01:56d3 unused

@@ -75,7 +75,7 @@ def menu_scripts():
     title = ["900 -"]
     options = title + press("D", "D", "D", "U", "U", "U", "D", "D", "A")
     options += press(*"LRRRRRRRRRRRRLLL", "A") + ["120 -"] + press(*"RRRRRRRRRRR", *"LLLLLLLLLLLLLLLLLLL", "A")
-    options += press("U", "D", "R", "R", "L", "L", "L", "S", "D", "D", "s", "A") + ["30 -"] + press("D", "D", "A", "D", "B", "S")
+    options += press("U", "D", "R", "R", "L", "L", "L", "S", "D", "D", "s", "A") + ["30 -"] + press("D", "D", "A", "D", "U", "D", "B", "S")
     password = title + press("D", "A", "S", "L", "U", "R", "D", "D", "U", "R", "R", "R", "R", "A", "B", "A")
     # level 3's: up as often as each digit says
     code = codemap.read_rom()[0x15b9 + 4:0x15b9 + 6]
@@ -87,7 +87,12 @@ def menu_scripts():
     again += ["500 -", "100 B"] + lost + press("R", "R", "A") + ["900 -", "3 S", "200 -", "4 ABSs", "900 -"]
     story = title + press("S") + ["2300 -"]
     credits = title + press(*"sssBBS") + ["400 -", "10 A", "5700 -"]
-    return {"options": options, "password": password, "continue": again, "story": story, "credits": credits}
+    # Lewap Forest's story, a page at a time
+    forest = ["900 -", "10 S", "hold c1d4 03", "300 -"] + ["10 A", "120 -"] * 8
+    # what the original can do but never does: odd numbers of extra tiles, tiles that move in no level, a level given up
+    never = ["patch 01:4d85 03", "patch 01:4dc8 0d"] + title + ["10 S", "300 -"] + ["10 S", "60 -"] * 5 + ["10 S", "500 -"]
+    never += ["poke c1a8 bc", "poke c1a9 52", "200 BL", "poke c1a0 69", "poke c1a1 5b", "600 -"]
+    return {"forest": forest, "never": never, "options": options, "password": password, "continue": again, "story": story, "credits": credits}
 
 
 def run(job):

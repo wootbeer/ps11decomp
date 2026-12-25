@@ -67,12 +67,12 @@ void PlaySfx(u8 sfx)
     snd->sfxPitch = 0x4f;
 }
 
-/* Silences the channels the music has. */
-void StopMusic(void)
+/* The channels the music has (free), or those the effects have. */
+static void Silence(bool free)
 {
-    snd->musicPlaying = 0;
     for (int ch = 0; ch < CHANNELS; ch++) {
-        if (!(snd->channelsFree >> ch & 1)) continue;
+        if ((snd->channelsFree >> ch & 1) != free) continue;
+        if (!free && ch == WAVE_CHANNEL && snd->noWaveSfx) continue;
         if (ch == WAVE_CHANNEL) {
             SetReg(ch, 0, 0);
         } else {
@@ -81,6 +81,31 @@ void StopMusic(void)
         }
         snd->sfxPtr[ch].v = SFX_NOTHING;
     }
+}
+
+void StopMusic(void)
+{
+    snd->musicPlaying = 0;
+    Silence(true);
+}
+
+/* The game never uses the next four. */
+void ResumeMusic(void) { snd->musicPlaying = 1; }
+void SilenceEffects(void) { Silence(false); }
+
+/* Keeps the wave channel from both the music and the effects. The original stops the first channel's
+ * effect here, surely by mistake. */
+void HoldWaveChannel(void)
+{
+    snd->noWaveSfx = 1;
+    snd->channelsFree &= ~(0x11 << WAVE_CHANNEL);
+    snd->sfxPtr[0].v = SFX_NOTHING;
+}
+
+void FreeWaveChannel(void)
+{
+    snd->noWaveSfx = 0;
+    snd->channelsFree |= 0x11 << WAVE_CHANNEL;
 }
 
 void InitSound(void)
@@ -304,7 +329,8 @@ static void RunMusic(void)
 {
     enum {
         WAIT, NOTE, INSTRUMENT, MUSIC_VOLUME, VIBRATO, NO_SLIDE, PRIORITY, NEXT_PATTERN, JUMP, STOP,
-        TEMPO, WAIT_1, WAIT_2, WAIT_3, WAIT_4, UP, DOWN, ARPEGGIO, DUTY
+        TEMPO, WAIT_1, WAIT_2, WAIT_3, WAIT_4, UP, DOWN, ARPEGGIO, DUTY,
+        PAN /* the original has the code, but no number for it: this would be the next */
     };
     const u8 *start = At(snd->musicBank.v, snd->musicPtr.v), *p = start;
     for (;;) {
@@ -361,6 +387,7 @@ static void RunMusic(void)
             if (ch == WAVE_CHANNEL && !snd->noWaveSfx) SetReg(ch, 2, *p & 0xfc);
             p++;
             break;
+        case PAN: WriteIo(IO_NR51, ~(*p++ & snd->channelsFree)); break;
         default: goto save; /* no song has one */
         }
     }

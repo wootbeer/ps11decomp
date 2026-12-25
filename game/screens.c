@@ -6,6 +6,21 @@ enum { SCREEN_WIDTH = 20, MAP_WIDTH = 32 };
 
 static void WaitFrames(int n) { while (n--) WaitVBlank(); }
 
+/* ---- On the first Game Boy ---- */
+
+/* That the game is only for the Game Boy Color. The screen is off. */
+void ColorOnlyScreen(void)
+{
+    enum { BANK = 0x0b, TILES = 0x7900, MAP = 0x7d00 };
+    /* It copies more than there is, past the end of the ROM into video RAM: what it has just put there. */
+    for (int i = 0; i < 0x1000; i++) mem.vram[0][i] = TILES + i < 0x8000 ? *Rom(BANK, TILES + i) : mem.vram[0][TILES + i - 0x8000];
+    for (int i = 0; i < 0x400; i++) mem.vram[0][0x1800 + i] = MAP + i < 0x8000 ? *Rom(BANK, MAP + i) : mem.vram[0][MAP + i - 0x8000];
+    WriteIo(IO_BGP, 0xe4);
+    WriteIo(IO_OBP0, 0xe4);
+    WriteIo(IO_OBP1, 0xe4);
+    WriteIo(IO_LCDC, 0x91);
+}
+
 /* ---- Logos ---- */
 
 /* A picture's map: tile, attributes, 19 rows. */

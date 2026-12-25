@@ -96,6 +96,10 @@ void Main(void)
 {
     StartSound();
     hSpriteQueueEnd = hSpriteQueueStart = hSpriteOrder = 0;
+    if (hIsColor == 1) {
+        ColorOnlyScreen();
+        for (;;) WaitFrame();
+    }
     PlaySong(0);
     wFadeMusic = 0;
     ShowSunsoftLogo();

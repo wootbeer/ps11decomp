@@ -8,7 +8,7 @@
 The game was written in assembly, so this is the full byte match: there is no C that a compiler would turn
 into the same bytes. It stays as it is in `decomp/`, for history. The C and the port go in folders of their own.
 
-- [ ] Tag `byte-match-final` on commit `01d8b71`, the last one before the modern features
+- [x] Tag `byte-match-final` on commit `01d8b71`, the last one before the modern features
 
 ## 2. Names
 - [x] The manual's names for weapons, items and levels
@@ -27,6 +27,8 @@ Each routine runs beside the original from the same states, and all of memory is
 - [x] Sound: music and effects
 - [x] The effects that change by screen line: the volcano's heat, the warp, the mission number (interrupts in the original)
 - [x] The whole game on the C, frame by frame the same as the original (`rig whole`)
+- [x] All of the original's code is C and was compared, also what the game never uses. `tools/coverage.py` lists the
+  few instructions that can't run
 
 ## 4. The port
 SDL3, CMake; Windows, Linux, Steam Deck, Android. The original's look and play by default.

@@ -16,6 +16,7 @@ int PlayLevelFrame(void);
 void StopMapScroll(void);
 void StartMapScroll(void);
 void PauseGame(void);
+void UpdateMapInPlace(void);
 
 /* script.c */
 void RunLevelScript(void);
@@ -59,6 +60,7 @@ void WritePalettes(const u8 *colors);
 void FadeIn(void);
 void FadeOut(void);
 void FadeToWhite(void);
+void FadeFromWhite(void);
 void DrawSprites(void);
 enum { BLAST_ROWS = 10 };
 const u8 *BlastTile(int row, int column);
@@ -79,8 +81,10 @@ void SetStatForFrame(void);
 /* lines.c */
 void LineInterrupt(void);
 void HeatHaze(int step);
+void HeatHazeSelect(void);
 
 /* screens.c, menus.c, story.c, main.c */
+void ColorOnlyScreen(void);
 void ShowSunsoftLogo(void);
 void ShowParagonLogo(void);
 void BriefingScreen(void);
