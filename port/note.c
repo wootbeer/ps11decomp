@@ -38,7 +38,8 @@ void DrawNote(SDL_Renderer *r, bool hint)
     const Binding *menu = &bindings[ACTION_MENU_BIT];
     char text[64];
     if (TouchShown()) SDL_strlcpy(text, "MENU: settings and more", sizeof text);
-    else if (SDL_HasGamepad() && menu->pad[0] >= 0) SDL_snprintf(text, sizeof text, "Settings and more: press %s", PadButtonName(menu->pad[0]));
+    else if (SDL_HasGamepad() && !PadHasMenuButton()) SDL_strlcpy(text, "Settings and more: Select + Start", sizeof text);
+    else if (SDL_HasGamepad()) SDL_snprintf(text, sizeof text, "Settings and more: press %s", PadButtonName(menu->pad[0]));
     else SDL_snprintf(text, sizeof text, "Settings and more: %s", SDL_GetScancodeName(menu->keys[0]));
     DrawLine(r, text);
 }

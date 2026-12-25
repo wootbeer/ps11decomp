@@ -367,6 +367,7 @@ void WaitFrame(void)
     actions = ActionsDown(level_on);
     ignored &= actions;
     actions &= ~ignored;
+    if ((actions & 0xff) == (KEY_SELECT | KEY_START)) actions |= ACTION_MENU; /* every gamepad has these; A and B too restart the game */
     if (want_menu || actions & ~before & ACTION_MENU) {
         want_menu = false;
         before = ignored = ~0u;

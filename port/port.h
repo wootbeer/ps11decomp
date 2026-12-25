@@ -51,6 +51,7 @@ const char *PadButtonName(int button);
 void InputEvent(const SDL_Event *e);    /* gamepads that come and go, touch */
 unsigned ActionsDown(bool level);       /* in a level, or its menus and stories */
 unsigned TurnedKeys(unsigned keys);     /* a gamepad's, if it is turned with the picture */
+bool PadHasMenuButton(void);
 bool PadInUse(void);                    /* rather than the keyboard or the screen */
 void Rumble(float strength, int ms);    /* the gamepads, or the phone while it is touched */
 void Buzz(void);                        /* the phone: a touch button went down */
