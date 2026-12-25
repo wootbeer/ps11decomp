@@ -10,6 +10,7 @@ import sys
 
 import codemap
 from codemap import off
+from names import Constants
 
 LEVELS = ['Ekans Desert', 'Kenhull Badlands', 'Lewap Forest', 'Bern Jungle', "Ma'akai Volcano",
           'Giel Glacial Park', 'Notav Space Quadrant', 'Planet Cephei']
@@ -67,6 +68,12 @@ def main():
         one = int(args[k + 1]) - 1
         del args[k:k + 2]
     rom = codemap.read_rom(args[0] if args else None)
+    names = Constants()
+    kinds = {'object': 'ENEMY', 'event': 'EVENT', 'song': 'SONG'}
+
+    def call(kind, v):
+        return names.name(kinds[kind], v) if kind in kinds else str(v)
+
     for n, name in enumerate(LEVELS):
         if one is not None and n != one:
             continue
@@ -75,12 +82,13 @@ def main():
         end = 0
         for t, item in script(rom, n):
             if one is not None:
-                print(f'  {t:5d} {" ".join(str(x) for x in item)}')
+                print(f'  {t:5d} {item[0]} {" ".join([call(*item[:2])] if item[1:] else [])} '
+                      f'{" ".join(str(x) for x in item[2:])}'.rstrip())
             if item[0] in ('object', 'event', 'song', 'mini boss', 'palette'):
                 items[item[:2]] += 1
             end = t
         for kind in ('object', 'mini boss', 'event', 'song', 'palette'):
-            l = [f'{k[1]}' + (f' x{c}' if c > 1 else '') for k, c in sorted(items.items()) if k[0] == kind]
+            l = [call(*k) + (f' x{c}' if c > 1 else '') for k, c in sorted(items.items()) if k[0] == kind]
             print(f'  {kind}: {", ".join(l)}')
         print(f'  length: {end} steps')
 

@@ -37,10 +37,14 @@ What the assembly is made from:
   has that name only in the bank's code. Labels inside routines get their names from `tools/gen_asm.py`
 - `decomp/tables.txt`: tables of pointers to code
 - `decomp/entries.txt`: code that can't be found by following jumps
+- `decomp/constants.inc`: names of numbers: buttons, sounds, songs, enemies, sprites, an object's fields, notes
+- `decomp/macros.inc`: how songs, sound effects, level scripts, weapons, sprites and texts are written
+- `decomp/charmap.inc`: the letters of each screen, by their tiles
 
 ## Tools
 - `tools/codemap.py`: finds the code; `--trace FILE...` adds what a rig trace shows
-- `tools/gen_asm.py`: makes the assembly
+- `tools/gen_asm.py`: makes the assembly, with `tools/names.py`, which finds what the numbers in the code are, and
+  `tools/data.py`, which writes the data in words
 - `tools/levels.py`: what is in each level; `--script N` prints a level's script
 
 ## Test rig

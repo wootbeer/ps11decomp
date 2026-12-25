@@ -25,7 +25,7 @@ def main():
     os.makedirs(build, exist_ok=True)
     obj, out = os.path.join(build, 'ps11.o'), os.path.join(build, 'ps11.gbc')
     try:
-        subprocess.run([tool('rgbasm'), '-o', obj, gen_asm.OUT], check=True)
+        subprocess.run([tool('rgbasm'), '-I', os.path.dirname(gen_asm.OUT), '-o', obj, gen_asm.OUT], check=True)
         subprocess.run([tool('rgblink'), '-o', out, '-m', os.path.join(build, 'ps11.map'),
                         '-n', os.path.join(build, 'ps11.sym'), obj], check=True)
     except FileNotFoundError as e:
