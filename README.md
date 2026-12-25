@@ -1,2 +1,71 @@
-# ps11decomp
-Project S-11 Decomp and Port
+# Project S-11 Decomp and Port
+
+A decomp of **Project S-11** (Paragon 5 / Sunsoft, 2001, Game Boy Color), to become readable C and a native
+port for Windows, Linux, the Steam Deck and Android on SDL3.
+
+Unofficial fan project, not affiliated with the rights holders. **No game files are included.** You need
+your own copy of the game.
+
+## Status
+The whole game plays, as the original did, with modern features to turn on if you like. What is left is in
+[docs/PLAN.md](docs/PLAN.md).
+
+- [x] The whole ROM builds from assembly back to the original, byte for byte (SHA-1 match)
+- [x] The whole game as readable C, checked against the original: played side by side for 150,000 frames, all of
+      memory is the same in every one
+- [x] The SDL3 port for Windows, Linux, the Steam Deck and Android. New: not yet tried on many machines
+- [x] Modern features, all off by default
+
+## Game Files
+You need the ROM of your own copy:
+
+| File | SHA-1 |
+|---|---|
+| Project S-11 (USA) | `cbedd34a0c6a2f4e58d05f0bb6d54f7cbcda815c` |
+
+The program asks for it at the first start: choose the file or its zip, or drop it on the window. Or put it in a
+`gamefiles` folder beside the program. On Android the app asks for the file, a zip, or a folder to search.
+
+## Controls
+| Game Boy | In the game | Keyboard | Gamepad |
+|---|---|---|---|
+| Directions | Fly | Arrows, WASD | D-pad, left stick |
+| B | Fire | Z, J, Space | A, X (south, west) |
+| A | Bomb | X, K | B, Y (east, north) |
+| Start | Pause | Enter | Start |
+| Select | | Right Shift, Backspace, Tab | Back |
+| (port) Menu | | Esc, F1 | Right stick press, Guide |
+| (port) Rewind | | R | Left trigger |
+| (port) Fast forward | | F | Right trigger |
+
+All of these can be changed in the menu. F11 or Alt+Enter: full screen. On a touch screen, a stick appears under your
+left thumb, the buttons on the right and the menu at the edge.
+
+## Modern Features
+In the menu, which stops the game. Without them the game plays exactly as the original did.
+
+- **Save and load**: four places, at any moment in a level. The game also keeps where you were when you quit
+- **Rewind** and **fast forward**, held down. Turn them on under Play first
+- **Choose a level**, with 3 to 5 ships in reserve
+- **Widescreen**, up to 16:9. In levels: more ground and what flies there on both sides of the field. The game is the same:
+  the ship stays in the field, but you see what comes from the sides sooner
+- **Tall picture** for a phone held upright or a monitor on its side (tate): the field takes the whole width, with the
+  status bar under it and the touch buttons below. **Turn the picture** left or right if the system doesn't do it, and
+  the gamepad with it if it is part of the screen, as on a Steam Deck
+- **Picture**: whole pixels or as large as it fits; LCD grid, scanlines or smooth; the colors of the Game Boy Color's
+  own screen; all sprites at once, without the flicker
+- **Play**: rapid fire, endless ships, armor or bombs, gamepad rumble
+- **Fixes of the original's bugs**, each with its own switch: the hang with six items, the bomb that spares some enemies,
+  and what hits the ship (harder: the original counts one hit a frame of each kind)
+- **Best score**, kept from levels played without the endless options
+
+## Building
+See [BUILDING.md](BUILDING.md).
+
+## Docs
+- [docs/PLAN.md](docs/PLAN.md): the road map
+- [docs/NOTES.md](docs/NOTES.md): how the game works
+
+## License
+The project's own code is GPL-3.0; see [COPYING](COPYING). The game itself remains the property of its rights
+holders.

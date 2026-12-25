@@ -1,0 +1,15 @@
+# on the title: Select three times, B twice, Start: the credits
+900 -
+4 s
+10 -
+4 s
+10 -
+4 s
+10 -
+4 B
+10 -
+4 B
+10 -
+4 S
+1200 - shot
+1200 - shot

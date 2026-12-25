@@ -1,0 +1,4 @@
+// The game is built from the top-level CMakeLists.txt as libmain.so.
+plugins {
+    id 'com.android.application' version '8.7.3' apply false
+}

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Project S-11</string>
+    <string name="pick_short">Game file</string>
+    <string name="pick_long">Change the game file</string>
+</resources>

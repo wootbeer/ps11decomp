@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- long-press the app's icon: "Change game files" opens the picker even when the files are there -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="pick"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/pick_short"
+        android:shortcutLongLabel="@string/pick_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="io.github.wootbeer.ps11"
+            android:targetClass="io.github.wootbeer.ps11.SetupActivity">
+            <extra android:name="pick" android:value="true" />
+        </intent>
+    </shortcut>
+</shortcuts>

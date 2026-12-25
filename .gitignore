@@ -1,0 +1,35 @@
+# game files: never committed, bring your own
+gamefiles/
+*.[Gg][Bb][Cc]
+*.[Gg][Bb]
+*.sav
+*.state
+*.zip
+
+# the game's assembly: made from your ROM by tools/build.py, never committed
+decomp/*.asm
+
+# pictures and traces the test rig makes
+*.ppm
+*.trc
+screenshots/
+
+# build output
+build/
+build-*/
+dist/
+__pycache__/
+*.pyc
+*.o
+
+android/build/
+*.apk
+*.keystore
+
+# editors
+.vs/
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

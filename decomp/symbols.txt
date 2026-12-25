@@ -1,0 +1,941 @@
+# Names. BANK:ADDRESS NAME ; note   for the ROM, ADDRESS NAME[SIZE] ; note   for RAM.
+# A RAM name with a bank is only for the code in that bank.
+# The weapons, items and levels have the names the game's manual gives them. The others
+# are ours, from what the code does.
+
+# --- RAM: sprites and system
+c000 wOamA[160]
+c0a0 wOamB ; the second sprite buffer; at start, the A of the boot ROM
+c1a0 wPlayerFunc[2] ; what steers the ship: Player_ReadInput in play
+c1a3 wPaletteToLoad ; palette the main loop copies to video RAM this frame, $ff none; 8 and up are sprites'
+c1a4 wStateFunc[2] ; 0, or what runs each frame in place of the level's own update: address, then bank
+c1a6 wStateBank[2]
+c1a8 wLevelUpdateFunc[2]
+c1aa wFlashFrame
+c1ab wBombFlash ; frames of the bomb's flash left
+c1ac wBombFlashScrollY
+c1ad wBombTimer ; frames until the bomb goes off
+c1ae wBombX
+c1af wBombY
+c1b0 wBombGfxSrc[2]
+c1b2 wBombGfxDest[2]
+c1b4 wScrollTimer ; 5 to 1: the map moves a pixel when it gets to 1
+c1b5 wScrollY
+c1b6 wMapColumnDest[2]
+c1b8 wMapColumnSrc[2]
+c1ba wMapBank[2]
+c1bc wMapPtr[2]
+c1be wScrollX
+c1bf wMapScrolling
+c1c0 wSavedScrollTimer
+c1c1 wSavedScrollY
+c1c2 wRowsLeft[2] ; rows of the map still to come
+c1c4 wLevelTilesBank[2]
+c1c6 wLevelTilesPtr[2]
+c1c8 wLevelPaletteBank[2]
+c1ca wLevelPalettePtr[2]
+c1cc wScriptBank[2]
+c1ce wScriptPtr[2]
+c1d0 wScriptDelay ; script steps until its next line
+c1d1 wScriptRunning
+c1d2 wLevelDone ; set by the script's end
+c1d3 wBossIntro
+c1d4 wLevel ; 0 to 7
+c1d5 wStartLives ; the option, 3 to 5
+c1d6 wScoreHigh ; BCD
+c1d7 wScoreLow
+c1d8 wBombs ; 6 at most
+c1d9 wWeapon ; weapon in the high nibble (0 Laser, 1 Sonic, 2 Missile, 3 Sinus, 4 Falling Flame), power 0 to 4 in the low
+c1da wLives
+c1db wArmor ; $90 is full
+c1dc wShipSprite
+c1de wFireDelay ; frames until holding B fires again; a new press fires at once
+c1df wShipBlink ; frames the ship can't be hit
+c1e0 wAutopilot ; frames the ship flies by itself to wAutopilotX, wAutopilotY
+c1e1 wTargetX[2] ; where the ship is going; it follows an eighth of the way each frame
+c1e3 wTargetY[2]
+c1e5 wShipHitFlash
+c1e6 wShipExplosion
+c1e7 wReloadTimer
+c1e8 wFlameHeat ; Falling Flame goes wider the longer you fire
+c1e9 wAutopilotX
+c1ea wAutopilotY
+c1eb wCreditsTimer
+c1ec wCreditsScroll
+c1ed wCreditsLinesLeft
+c1ee wCreditsTilesPtr[2]
+c1f0 wCreditsAttrsPtr[2]
+c1f2 wCreditsDest[2]
+c1f4 wContinue ; the choice on the continue screen
+c1f5 wMenuItem
+c1f6 wSongChoice ; BCD
+c1f7 wCheatSelect ; Select and B counted on the title: 3 and 2 with Start show the ending
+c1f8 wCheatB
+c1f9 wBriefingTimer
+c1fa wBriefingLine
+c1fb wStoryPage
+c1fc wWarpLinePtr[2]
+c1fe wWarpStep
+c200 wSpriteQueue[256] ; Y, X, sprite, flags: what is drawn this frame
+c500 wHeatHaze ; 1 in the volcano: a STAT interrupt waves the screen
+c501 wHeatHazeStep
+c502 wFadeMusic
+c503 wPlayerShots ; lists of objects, each with the list of its free ones after it
+c505 wPlayerShotsFree
+c507 wEnemyShots
+c509 wEnemyShotsFree
+c50b wEnemies
+c50d wEnemiesFree
+c50f wItems
+c511 wItemsFree
+c513 wBossParts
+c515 wBossPartsFree
+c517 wSmallExplosions
+c519 wSmallExplosionsFree
+c51b wDyingEnemies ; enemies that explode; they go back to wEnemiesFree
+c51d wObjectToFree[2]
+c51f wStateVars[256] ; what the state that runs keeps: up to $c52c
+c61f wMiniBoss ; its number, $80 added once it is beaten, $ff none
+c620 wMiniBossObject[2]
+c622 wMiniBossX
+c623 wMiniBossY
+c624 wMiniBossStep
+c625 wMiniBossFunc[2]
+c627 wMiniBossStepTimer
+c628 wMiniBossWave
+c629 wMiniBossSpeedX
+c62a wMiniBossSpeedY
+c62b wMiniBossBaseX
+c62c wMiniBossBaseY
+c62d wMiniBossSteps[2]
+d000 wPalette[64] ; as the game sets them
+d080 wSpritePalette[64]
+d100 wFadedPalette[128]
+da00 wScreenBuffer[1152]
+df80 wSfxPriority
+df81 wChannelsFree ; a bit for each channel without a sound effect
+df82 wSfxTable[2]
+df84 wSfxBank[2]
+df86 wSfxQueue[4]
+df8a wSfxPitch
+df8b wPanning
+df8c wSfxDelay[4]
+df90 wSfxPtr[8]
+df98 wSfxPtrBank[8]
+dfa0 wWaveLoaded
+dfa1 wNoWaveSfx
+dfa2 wMusicPlaying
+dfa3 wMusicDelay
+dfa4 wMusicPtr[2]
+dfa6 wMusicBank[2]
+dfa8 wOrderPtr[2]
+dfaa wSongBank[2]
+dfac wInstruments[2]
+dfae wInstrumentsBank[2]
+dfb1 wNoteFreq[8]
+dfb9 wNote[4]
+dfc1 wFreq[8]
+dfc9 wVolume[4]
+dfcd wTempo
+dfce wSlide[4]
+dfd2 wSlideArgs[8]
+dfda wSlideStep[8]
+dfe2 wPitchFreq[2]
+ff80 hOamDma ; the DMA routine, copied here
+ff90 hVBlankDone
+ff91 hFrame
+ff92 hIsColor
+ff93 hRomBank
+ff96 hRamBank
+ff97 hKeys ; Start, Select, B, A, Down, Up, Left, Right
+ff98 hKeysChanged
+ff99 hKeysPressed
+ff9a hKeysReleased
+ff9b hVBlankJump[3]
+ff9e hStatJump[3]
+ffa1 hTimerJump[3]
+ffa4 hRandom
+ffa5 hRandomSeed
+ffa6 hTemp0 ; mostly the Y of a new shot
+ffa7 hTemp1 ; mostly its X
+ffa8 hTemp2
+ffa9 hTemp3
+ffaa hTemp4
+ffab hSpriteQueueEnd
+ffac hSpriteQueueStart
+ffad hSpriteOrder ; the sprites go in forward and backward by turns
+ffae hShipKeys
+ffaf hShipKeysPressed
+ffb2 hShipY[2]
+ffb4 hShipX[2]
+ffba hHazeScrollY
+
+# --- bank 0
+00:0000 CallHL
+00:0040 VBlankVector
+00:0048 StatVector
+00:0050 TimerVector
+00:0058 SerialVector
+00:0063 SpawnExplosion ; d, e: Y, X; the stack: speeds
+00:0100 Entry
+00:0c88 ShowSunsoftLogo
+00:105d ShowParagonLogo
+00:1110 SpawnEnemy ; c: the type, d, e: X, Y, b: its parameter
+00:1195 RunLevelScript
+00:1320 HeatHaze0
+00:1338 HeatHaze1
+00:1354 HeatHaze2
+00:136d HeatHaze3
+00:1389 HeatHaze4
+00:13a2 HeatHaze5
+00:13bb HeatHaze6
+00:13d7 HeatHaze7
+00:13f0 HeatHaze8
+00:140b HeatHaze9
+00:1423 StatNothing
+00:1424 HdmaFromBank ; a: blocks less 1, c: bank
+00:142d WaitVBlank ; runs the sound; the four buttons together restart the game
+00:15b9 LevelPasswords ; BCD-like nibbles, 2 bytes a level
+00:15c9 StatBriefingStretch
+00:15d6 StatBriefingSquash
+00:15ee StatWarp
+00:161e Songs
+00:167e PlaySong ; a: the song
+00:16a4 UpdateSound
+00:17c6 SfxCh1Save
+00:17e3 SfxCh2Save
+00:1800 SfxCh3Save
+00:181d SfxCh4Save
+00:188d MusicNextCommand
+00:1899 MusicSave
+00:189f UpdateSoundDone
+00:18ab Ch1SlideUp
+00:18cf Ch1SlideDown
+00:18f3 Ch1Arpeggio1
+00:1916 Ch1Arpeggio2
+00:1939 Ch1Arpeggio3
+00:1950 Ch1PitchUp
+00:1972 Ch1PitchDown
+00:1994 Ch2SlideUp
+00:19b8 Ch2SlideDown
+00:19dc Ch2Arpeggio1
+00:19ff Ch2Arpeggio2
+00:1a22 Ch2Arpeggio3
+00:1a39 Ch2PitchUp
+00:1a5b Ch2PitchDown
+00:1a7d Ch3SlideUp
+00:1aa1 Ch3SlideDown
+00:1ac5 Ch3Arpeggio1
+00:1ae8 Ch3Arpeggio2
+00:1b0b Ch3Arpeggio3
+00:1b22 Ch3PitchUp
+00:1b44 Ch3PitchDown
+00:1b66 MusicWait
+00:1b6e MusicNote
+00:1b90 MusicInstrument
+00:1c6f MusicVolume
+00:1c8f MusicVibrato
+00:1cb4 MusicPitchUp
+00:1cc0 MusicPitchDown
+00:1ceb MusicArpeggio
+00:1d11 MusicNoSlide
+00:1d1d MusicNextPattern
+00:1d4b MusicJump
+00:1d65 MusicPriority
+00:1d6d MusicDuty
+00:1d9c MusicStop
+00:1da4 MusicTempo
+00:1dac MusicWait1
+00:1db5 MusicWait2
+00:1dbf MusicWait3
+00:1dcb MusicWait4
+00:1dd6 SfxCh1NextCommand
+00:1de2 SfxCh1Wait
+00:1dea SfxCh1Freq
+00:1df5 SfxCh1Pitched
+00:1e05 SfxCh1VolumeAndFreq
+00:1e14 SfxCh1Envelope
+00:1e1b SfxCh1MusicVolume
+00:1e26 SfxCh1End
+00:1e42 SfxCh1PanBoth
+00:1e4e SfxCh1PanRight
+00:1e5c SfxCh1PanLeft
+00:1e6a SfxCh1Duty
+00:1e71 SfxCh1Sweep
+00:1e78 SfxCh2NextCommand
+00:1e84 SfxCh2Wait
+00:1e8c SfxCh2Freq
+00:1e97 SfxCh2Pitched
+00:1ea7 SfxCh2VolumeAndFreq
+00:1eb6 SfxCh2Envelope
+00:1ebd SfxCh2MusicVolume
+00:1ec8 SfxCh2End
+00:1ee4 SfxCh2PanBoth
+00:1ef0 SfxCh2PanRight
+00:1efe SfxCh2PanLeft
+00:1f0c SfxCh2Duty
+00:1f13 SfxCh2Skip
+00:1f17 SfxCh3NextCommand
+00:1f23 SfxCh3Wait
+00:1f2b SfxCh3Freq
+00:1f3a SfxCh3Pitched
+00:1f4e SfxCh3VolumeAndFreq
+00:1f61 SfxCh3Volume
+00:1f68 SfxCh3End
+00:1f88 SfxCh3PanBoth
+00:1f94 SfxCh3PanRight
+00:1fa2 SfxCh3PanLeft
+00:1fb0 SfxCh3Wave
+00:2002 SfxCh3Length
+00:2009 SfxCh4NextCommand
+00:2015 SfxCh4Wait
+00:201d SfxCh4Freq
+00:2028 SfxCh4Trigger
+00:202f SfxCh4VolumeAndFreq
+00:203e SfxCh4Envelope
+00:2045 SfxCh4MusicVolume
+00:2050 SfxCh4End
+00:206c SfxCh4PanBoth
+00:2078 SfxCh4PanRight
+00:2086 SfxCh4PanLeft
+00:2094 SfxCh4Noise
+00:209b SfxCh4Length
+00:20a2 StartMusic ; hl: the song's header, c: its bank
+00:210e TurnLcdOff
+00:2129 CopyFromBank ; de: from, c: bank, hl: count, the stack: to
+00:2147 FarCall ; hl: the routine, c: its bank
+00:214d FarJump
+00:2153 SwapRomBank ; c: the new bank; gives back the old
+00:2161 ReadKeys
+00:2191 VBlank
+00:21a1 VBlankEnd
+00:21a6 TimerNothing
+00:21a7 SerialNothing
+00:21a8 InterruptNothing
+
+# --- bank 1: start, main loop, player
+01:4040 Main
+01:4143 MainNextLevel
+01:4178 MainEnding
+01:41bc ShowForestBaseStory ; the story before level 4
+01:4200 NotColorGameBoy
+01:4eac CopyTilesInVBlank
+01:4ece LoadLevelExtras
+01:4ef6 PauseGame
+01:4f44 LoadLevelRecord ; a: the level
+01:500a ResetShip
+01:5041 NewGame
+01:5072 LoadOnePalette
+01:50ac LoadLevelTiles
+01:5106 LoadLevel
+01:52bb LevelNoUpdate
+01:52bc LevelAnimateTilesUnused
+01:52e1 LevelAnimateJungle
+01:5305 LevelAnimateForest
+01:532a DrawBombGfx
+01:5366 BombFlash
+01:53bf UpdateShip
+01:54f9 DrawShip
+01:55af PlayLevel ; gives back 0 ship lost and no lives left, 1 ended, 2 level done
+01:5628 PlayLevelFrame
+01:589b DrawStatusBar
+01:593b UpdateBomb
+01:59eb DropBomb
+01:5a52 FireWeapon
+01:5b6b Levels ; 20 bytes a level: map, script, two of tiles, palettes; each a bank word and a pointer
+01:5c0b Player_ReadInput
+01:5c18 StopMapScroll
+01:5c2e StartMapScroll
+01:5c45 Start
+01:5cd4 OamDmaRoutine
+01:5cde State_Nothing
+01:5cdf State_BossWarp ; the lines before each boss
+01:5cf2 State_BossWarpRun
+01:5dda ClearStateVars
+01:5de4 ShowBufferTiles ; the buffer's tiles to the map
+01:5e0f ShowBufferAttrs ; the buffer's colours to the map
+01:5e3b State_BossBeaten ; it blows up while the ship flies to the middle
+01:5e6c State_BossExplodes
+01:5eca State_BossFadeOut
+01:5ef7 State_RestoreMap
+01:5f66 State_WaitForScroll
+01:5f80 State_FadeToNextLevel
+01:5faa ClearMapAttrs
+01:5fbd ClearMapTiles
+
+# --- bank 2: objects
+02:4104 EnemyFirePatterns
+02:4182 EnemyFire ; e: the pattern; from hTemp0, hTemp1
+02:419c EnemyFireBody
+02:4209 InitObjectList
+02:4243 InitObjects
+02:42ac FreeBossObject
+02:42b8 FreeObject ; hl: the object, de: its free list
+02:42f5 FreeExplosion
+02:4336 SpawnItem
+02:43ad KillEnemy ; score, item, and it becomes an explosion
+02:4454 UpdateObjects ; moves and draws all, then what hits what
+02:4470 ExplosionDone ; an explosion's routine ends here, carry set to remove it
+02:44e5 ObjectDone ; an object's routine ends here, carry set to remove it
+02:4ab4 SpawnEnemyShot
+02:4af4 EnemyFireAtShip
+02:4c14 AllocPlayerShot
+02:4c19 AllocEnemyShot
+02:4c1e AllocEnemy
+02:4c23 AllocItem
+02:4c28 AllocBossPart
+02:4c2d AllocExplosion
+02:4c32 AllocObject ; hl: the free list; carry when there is none
+02:4c64 Obj_BossPart ; goes when its flag 0 is set
+02:4c70 Obj_Straight ; goes when it leaves the top or bottom
+02:4c7a Obj_StraightAnyEdge
+02:4c8e Obj_FallingFlame
+02:4cb5 Obj_Missile ; faster and faster up
+02:4cdc Obj_SpeedingDown
+02:4d03 Obj_EnemyExplosion
+02:4d20 Obj_SmallExplosion
+02:4d3d Enemy_SwoopUp ; turns back up, aims a shot
+02:4d7e Enemy_Trail
+02:4e29 Enemy_WideTrail
+02:4f0f Enemy_TrailCarrier
+02:4fa3 Enemy_BigDiver
+02:4fd2 Enemy_Weaver
+02:5034 Enemy_TurretLeft ; turns to the ship
+02:50e4 Enemy_TurretRight
+02:5196 Enemy_Straight
+02:51a0 Enemy_BankLeft
+02:5218 Enemy_BankRight
+02:5290 Enemy_ZigZag
+02:52bd Enemy_HatchA ; opens, fires twice, closes; can't be hit while closed
+02:5376 Enemy_HatchB
+02:542f Enemy_DropOnShip ; dives when over the ship
+02:54ac Enemy_PathA
+02:54be Enemy_PathANext
+02:54f3 Enemy_PathB
+02:5505 Enemy_PathBNext
+02:5548 Item_Update ; bounces off the sides and changes kind
+02:55f8 Enemy_PathC
+02:560a Enemy_PathCNext
+02:563f Enemy_PathD
+02:5651 Enemy_PathDNext
+02:5686 Enemy_SideStepA
+02:5724 Enemy_SideStepB
+02:57c2 Enemy_GroundGun
+02:5816 Enemy_Mine ; stops, then splits in shots
+02:5873 Enemy_Homing
+02:58a3 Enemy_Carrier ; drops small ones
+02:58f2 Enemy_SwingSide
+02:5940 Enemy_StopAndFire
+02:59ae Enemy_Seeker ; aims itself at the ship every 7 frames
+02:5ad7 Enemy_Sway
+02:5b6f Enemy_DiveAndAim
+02:5bdf Enemy_SquareA ; around a rectangle
+02:5cd3 Enemy_SquareB
+02:5dc7 Enemy_Brake
+02:5e32 Enemy_FireSpread
+02:5e8c Enemy_TurnAndFireA ; sideways, back, straight up, a volley at each turn
+02:5f28 Enemy_TurnAndFireB
+02:5fce Enemy_Shaker ; stops, shakes, jumps sideways, goes on
+02:7e60 ContinueScreen
+02:7f82 ContinueHighlight
+
+# --- bank 4: palettes, sprites
+04:4a68 FadeIn
+04:4a70 FadeOut
+04:4abf FadeFromWhiteUnused
+04:4ac7 FadeToWhite
+04:4b0e DarkenPalettes
+04:4b5c WhitenPalettes
+04:4bc2 InitSpriteQueue
+04:4bca DrawSprites
+04:4cf1 SetStatForFrame
+04:4d0e HeatHazeSelectUnused
+
+# --- bosses at the end of a level: 1 the first level's
+15:7390 State_Boss1
+15:73c8 State_Boss1Map
+15:7405 State_Boss1Tiles
+15:7431 State_Boss1Setup
+15:7459 State_Boss1Palette
+15:7467 State_Boss1Parts
+15:74cd Boss1Move
+15:7526 State_Boss1Fight
+12:7b28 State_Boss2
+12:7b7b State_Boss2Map
+12:7bb8 State_Boss2Tiles
+12:7be4 State_Boss2Setup
+12:7c0c State_Boss2Palette
+12:7c1a State_Boss2Parts
+12:7c80 Boss2Move
+12:7cc5 Boss2OpenFast
+12:7d14 Boss2Open
+12:7d6e Boss2Aim
+12:7db3 Boss2Rain
+12:7de0 Boss2Closed
+12:7e08 Boss2Again
+12:7e1b State_Boss2Fight
+0f:7a18 State_Boss3
+0f:7aad State_Boss3Map
+0f:7aea State_Boss3Tiles
+0f:7b16 State_Boss3Setup
+0f:7b3e State_Boss3Palette
+0f:7b4c State_Boss3Parts
+0f:7c34 Boss3CheckPart
+0f:7c6b Boss3SetColor
+0f:7c79 Boss3OpenCore ; both guns gone: the core can be hit
+0f:7c9a State_Boss3Fight
+14:7798 State_Boss4
+14:77e7 State_Boss4Map
+14:7824 State_Boss4Tiles
+14:7850 State_Boss4Setup
+14:7879 State_Boss4Palette
+14:7887 State_Boss4Parts
+14:7974 Boss4Move
+14:79c1 Boss4Right
+14:79dc Boss4Wait
+14:79ea Boss4Drop
+14:79ff Boss4Rise
+14:7a19 Boss4Left
+14:7a34 Boss4Again
+14:7a47 Boss4Fire
+14:7a82 State_Boss4Fight
+0d:7940 State_Boss5
+0d:7997 State_Boss5Map
+0d:79d4 State_Boss5Tiles
+0d:7a00 State_Boss5Setup
+0d:7a2a State_Boss5Parts
+0d:7c24 Boss5UpdateGun ; hl: its slot, c: its first tile
+0d:7d80 State_Boss5Fight
+0c:5b83 State_Boss6
+0c:5bf5 State_Boss6Map
+0c:5c32 State_Boss6Tiles
+0c:5c5e State_Boss6Setup
+0c:5c87 State_Boss6Palette
+0c:5c95 State_Boss6Parts
+0c:5d82 Boss6Move
+0c:5deb Boss6Right
+0c:5e06 Boss6Wait
+0c:5e14 Boss6WaitShort
+0c:5e22 Boss6Drop
+0c:5e37 Boss6Rise
+0c:5e51 Boss6Left
+0c:5e6c Boss6Again
+0c:5e7f Boss6Fire
+0c:5eba State_Boss6Fight
+08:7990 State_Boss7
+08:7a18 State_Boss7Map
+08:7a55 State_Boss7Tiles
+08:7aa4 State_Boss7Setup
+08:7acc State_Boss7PaletteA
+08:7ada State_Boss7PaletteB
+08:7ae8 State_Boss7Parts
+08:7ce6 Boss7Move
+08:7d26 Boss7MoveParts
+08:7d4f Boss7UpdateGun ; hl: its slot, c: its first tile
+08:7e5b State_Boss7Fight
+05:7b38 State_Boss8
+05:7b92 State_Boss8Map
+05:7bcf State_Boss8Tiles
+05:7c1e State_Boss8Setup
+05:7c47 State_Boss8Palette
+05:7c55 State_Boss8Parts
+05:7cff Boss8Move
+05:7d44 Boss8OpenFast
+05:7d92 Boss8Open
+05:7dee Boss8Closed
+05:7e16 Boss8Again
+05:7e29 Boss8Fire
+05:7e75 Boss8Aim
+05:7ec2 State_Boss8Fight
+
+# --- bank 9: the bosses halfway
+09:4840 MiniBosses ; 4 bytes each: colour, hits, its steps
+09:486c MiniBoss1Fire
+09:48a4 MiniBoss1Right
+09:48b7 MiniBoss1Left
+09:48d6 MiniBoss2Start
+09:48e6 MiniBoss2Fire
+09:491e MiniBoss2Bounce
+09:4979 MiniBoss3Fire
+09:49c3 MiniBoss3Right
+09:49ec MiniBoss3Left
+09:4a21 MiniBoss4Start
+09:4a3d MiniBoss4Fire
+09:4a87 MiniBoss4Circle
+09:4b19 MiniBoss5Fire
+09:4b63 MiniBoss5Right
+09:4b8c MiniBoss5Left
+09:4bc1 MiniBoss6Start
+09:4bdd MiniBoss6Fire
+09:4c35 MiniBoss6Circle
+09:4ccc MiniBoss7Start
+09:4cd6 MiniBoss7Again
+09:4cdc MiniBoss7Fire
+09:4d26 MiniBoss7FireFast
+09:4d70 MiniBoss7BounceSlow
+09:4d75 MiniBoss7Bounce
+09:4dd4 MiniBoss8Start
+09:4dea MiniBoss8Again
+09:4df0 MiniBoss8Fire
+09:4e3a MiniBoss8FireFast
+09:4e84 MiniBoss8CircleSlow
+09:4e89 MiniBoss8Circle
+09:4f06 MiniBossSetStep ; a: the step
+09:4f2c MiniBossSetColor
+09:4f65 SpawnMiniBoss ; wMiniBoss: its number
+09:5032 MiniBossCanBeHit
+09:503f MiniBossShake
+09:505e UpdateMiniBoss
+09:5120 MiniBossExplodes
+
+# --- screens
+06:5e08 TitleScreen
+06:5f11 TitleLoop
+06:5fb3 TitlePassword
+06:5fc6 OptionsMenu
+06:60ee DrawMenu ; a: which menu and line
+06:618f CheckPassword ; Z set when it is right, and sets wLevel
+06:61d2 PasswordScreen
+0b:7f40 ColorOnlyScreen
+0e:5342 BriefingScreen ; MISSION and its number, stretched down the screen
+18:6910 StartWarp
+18:6931 UpdateWarp
+1a:63e7 ClearSprites
+1a:63f2 LoadStoryPicture
+1a:64c1 CopyStoryRows
+1a:64e0 DrawStorySprites
+1a:64ea DrawStorySpritesBody
+1a:651a ShowStoryPage
+1a:6558 CloseStory
+1a:6566 WaitStoryKey
+1d:61e7 LoadFont
+1d:6231 CreditsScreen ; the ending: the credits, then your score
+
+# --- bank 1e: sound
+1e:4bf7 InitSound
+1e:4c4f PlaySfx ; a: the effect
+1e:4c73 HoldWaveChannel
+1e:4c8b FreeWaveChannel
+1e:4c98 SilenceFreeChannels
+1e:4cf2 StopMusic
+1e:4d51 ResumeMusic
+
+# --- routines: the last ones
+00:00ff LineNothing ; the line interrupt with nothing to do
+00:161d EmptyInterrupt
+00:1c83 MusicPanUnused
+01:4ef5 NothingUnused
+01:56d3 ShowScrollUnused
+01:5b69 Player_EndLevel ; as wPlayerFunc it would end the level; nothing sets it
+
+# --- data: the levels
+12:4000 DesertMap ; 16 tiles a row, tile and attributes, from the bottom up
+0c:7500 DesertScript ; docs/NOTES.md says how it is written
+0e:5fed DesertUnused ; a pointer of Levels that nothing reads
+0b:6000 DesertTiles
+1f:5de7 DesertColors ; 8 palettes
+01:4d85 DesertExtraTiles ; a count, where, the video bank, the tiles; up to a count of 0
+13:4000 BadlandsMap
+02:60ba BadlandsScript
+0b:5fe3 BadlandsUnused
+08:6000 BadlandsTiles
+1f:5d27 BadlandsColors
+01:48d9 NoExtraTiles
+16:4000 ForestMap
+0d:4000 ForestScript
+0e:7fec ForestUnused
+0c:6000 ForestTiles
+1f:5e27 ForestColors
+01:4b6e ForestExtraTiles
+0f:4000 JungleMap
+0e:4000 JungleScript
+01:7ff3 JungleUnused
+03:6800 JungleTiles
+15:7fb6 JungleColors
+14:4000 VolcanoMap
+04:5d28 VolcanoScript
+0b:5fef VolcanoUnused
+09:6000 VolcanoTiles
+1f:5d67 VolcanoColors
+01:4c3b VolcanoExtraTiles
+11:4000 GlacierMap
+0d:56b9 GlacierScript
+0e:5fe1 GlacierUnused
+0a:6000 GlacierTiles
+1f:5da7 GlacierColors
+01:4aa7 GlacierExtraTiles
+15:4000 SpaceMap
+04:4d47 SpaceScript
+09:5feb SpaceUnused
+04:6800 SpaceTiles
+1f:5ce7 SpaceColors
+17:4000 CepheiMap
+06:62fc CepheiScript
+10:7fef CepheiUnused
+0d:6000 CepheiTiles
+1f:5e67 CepheiColors
+01:48da CepheiExtraTiles
+01:48c3 LevelExtraTiles ; a pointer for each level
+01:4535 SpriteColors
+01:4481 StatusBarMap ; 5 tiles a row, tile and attributes
+01:6000 SpriteTiles
+01:7000 StatusBarTiles
+01:7190 MoreSpriteTiles
+01:77e0 WaterTiles ; four pictures of four tiles
+01:4209 BlastColors
+01:42c9 BlastMap ; 20 tiles a row
+
+# --- data: weapons and enemies
+01:4575 Weapons ; for each weapon a table of its powers
+01:459d LaserPowers ; for each power a volley: sound, reload, delay, count, shots
+01:45a7 SonicPowers
+01:457f MissilePowers
+01:4589 SinusPowers
+01:4593 FallingFlamePowers
+02:4000 RandomWeaponItems ; 256 sprites, by hFrame
+02:5002 TurretAim ; sprite, X speed, Y speed
+02:545c PathA ; ten legs: X speed, Y speed
+02:5484 PathB
+02:55a8 PathC
+02:55d0 PathD
+02:553a NextItem ; pairs: a sprite and the one it changes into
+
+# --- data: sprites and shades
+04:4000 FadeShades ; 32 levels of 32 shades
+04:4400 Sprites ; pointers; a count, then Y, X, tile, attributes of each
+
+# --- data: mini bosses
+09:4000 MiniBossTiles ; 0x100 bytes each
+09:4800 MiniBossWave ; 64 steps of a sine
+09:4f45 MiniBossSprite
+09:50e0 MiniBossExplosionSpeeds
+
+# --- data: bosses
+15:7308 Boss1SpriteTiles
+10:7443 Boss1Map ; 32 by 32 tiles, then attributes
+0b:7100 Boss1Tiles
+15:7388 Boss1Colors
+12:7a20 Boss2SpriteTiles
+12:7220 Boss2Map
+0e:7100 Boss2Tiles
+12:7b20 Boss2Colors
+0f:7900 Boss3SpriteTiles
+0e:547d Boss3Map
+0a:7100 Boss3Tiles
+0f:7a00 Boss3Colors
+14:76e0 Boss4SpriteTiles
+11:7380 Boss4Map
+0c:7100 Boss4Tiles
+14:7780 Boss4Colors
+0d:7810 Boss5SpriteTiles
+09:7800 Boss5Map
+06:7100 Boss5Tiles
+0d:7930 Boss5Colors
+0c:5a53 Boss6SpriteTiles
+13:6f40 Boss6Map
+0f:7100 Boss6Tiles
+0c:5b73 Boss6Colors
+08:7810 Boss7SpriteTiles
+13:7740 Boss7Map
+0e:6000 Boss7Tiles
+08:7970 Boss7Colors
+05:79c0 Boss8SpriteTiles
+14:6ee0 Boss8Map
+0a:4000 Boss8Tiles
+05:7b20 Boss8Colors
+15:7328 Boss1PathY
+15:7348 Boss1PathX
+12:7ae0 Boss2Path
+05:7ae0 Boss8Path
+05:7e69 Boss8Guns
+0d:7910 Boss5Path
+08:7910 Boss7PathY
+08:7930 Boss7PathX
+06:7900 Boss5CoreTiles
+18:4000 WarpLines ; for every second line of each frame: Y, X
+
+# --- data: screens
+00:0150 SunsoftMap ; 20 tiles a row, tile and attributes
+00:0448 SunsoftTiles
+00:0c48 SunsoftColors
+00:0d4d ParagonMap
+00:101d ParagonColors
+03:4000 ParagonTiles
+06:4000 TitleTiles
+06:5000 TitleSpriteTiles
+06:5040 TitleMap
+06:5280 MenuMaps ; 5 rows for each item
+06:56e0 TitleAttrs
+06:5920 MenuAttrs
+06:5d80 TitleColors
+06:5dc0 PasswordCursorPlaces ; X, Y
+06:5dc8 TitleSpriteColors
+01:4000 BlankColors
+05:4000 FontTiles
+05:4b00 CreditsFirstMap
+05:4f00 CreditsMap ; 32 tiles a row
+05:6260 CreditsFirstAttrs
+05:6660 CreditsAttrs
+1d:61d7 CreditsColors
+0e:4a62 BriefingColors
+0e:4a72 Briefings ; a pointer for each level
+0e:4a82 DesertBriefing ; 7 rows of 20 tiles, then attributes
+0e:4b9a BadlandsBriefing
+0e:4cb2 ForestBriefing
+0e:4dca JungleBriefing
+0e:4ee2 VolcanoBriefing
+0e:4ffa GlacierBriefing
+0e:5112 SpaceBriefing
+0e:522a CepheiBriefing
+02:7000 ContinueTiles
+02:7b50 ContinueMap
+02:7e20 ContinueColors
+1a:6387 StoryPages ; for each page: map, tiles, palettes, sprites
+1a:4180 StoryMap0
+1a:4450 StoryMap1
+1a:4720 StoryMap2
+1a:49f0 StoryMap3
+1a:4cc0 StoryMap4
+1a:4f90 StoryMap5
+1a:5260 StoryMap6
+1a:5530 StoryMap7
+1a:5800 StoryMap8
+1a:5ad0 StoryMap9
+1a:5da0 StoryMap10
+1a:6070 StoryMap11
+07:4000 StoryTiles
+07:6000 ForestBaseTiles
+08:4000 EndingTiles
+1a:4000 StoryColors
+1a:4080 ForestBaseColors
+1a:4100 EndingColors
+1a:6341 StorySprites
+1a:6340 NoStorySprites
+1a:6366 EndingSprites
+
+# --- data: sound
+10:6587 SongTitleInstruments
+10:4000 SongTitleOrder ; patterns: pointer, bank
+0b:5fad SongDesertInstruments
+0b:4000 SongDesertOrder
+0d:567b SongBadlandsInstruments
+0d:4b66 SongBadlandsOrder
+0e:7d9b SongJungleInstruments
+0e:7900 SongJungleOrder
+19:6763 SongForestInstruments
+19:4000 SongForestOrder
+0a:7fb9 SongVolcanoInstruments
+0a:7900 SongVolcanoOrder
+09:5fb9 SongGlacierInstruments
+09:5197 SongGlacierOrder
+0c:59ef SongSpaceInstruments
+0c:4e2a SongSpaceOrder
+0a:5e0f SongCepheiInstruments
+0a:5000 SongCepheiOrder
+0c:4df2 SongStoryInstruments
+0c:4000 SongStoryOrder
+03:647d SongBossInstruments
+03:4a00 SongBossOrder
+01:7fb5 SongUnusedInstruments
+01:79e0 SongUnusedOrder
+00:3f70 Notes
+10:7343 SoundEffects ; 4 pointers for each: a program a channel
+00:16a3 NoSound
+
+# --- parts of long routines, that others jump to
+00:17cc SfxCh1Run
+00:17e9 SfxCh2Run
+00:1806 SfxCh3Run
+00:1823 SfxCh4Run
+00:1843 Ch1EffectDone
+00:185c Ch2EffectDone
+00:1875 Ch3EffectDone
+00:1cca MusicSetPitchSlide
+01:41a6 MainContinue
+01:56ee ScrollMap
+01:57b0 ScrollMapDone
+02:446a RunExplosion
+02:44d1 UpdateObjectLists ; the ship's shots, enemies, boss parts, enemy shots, items
+02:44df RunObject
+02:455a ObjectListDone
+02:4564 ShotsHitEnemies
+02:461e ShotsHitBossParts
+02:46b7 EnemiesHitShip
+02:4744 BossPartsHitShip
+02:47aa EnemyShotsHitShip
+02:4827 ShipTakesItem
+02:49cc BombHits
+05:7eec Boss8StepDone
+06:5fbd TitleReturn
+0c:5ee4 Boss6StepDone
+12:7e45 Boss2StepDone
+14:7aac Boss4StepDone
+
+# --- a boss's own part of wStateVars, and what each shares with others: only in that bank
+c300 wBossSprites[512] ; how its tiles make its sprites, $20 bytes each
+ce00 wBossTiles[512] ; 32 tiles, copied to video RAM all the time
+d200 wMapBuffer[2048] ; the map around the screen: tile, attributes
+15:c521 wBossX
+15:c523 wBossY
+12:c521 wBossX
+12:c523 wBossY
+0f:c521 wBossX
+14:c521 wBossX
+14:c523 wBossY
+0d:c521 wBossX
+0c:c521 wBossX
+0c:c523 wBossY
+08:c521 wBossX
+08:c523 wBossY
+05:c521 wBossX
+05:c523 wBossY
+15:c527 wBoss1Timer
+12:c529 wBoss2Timer
+12:c52a wBoss2Move
+05:c529 wBoss8Timer
+0f:c529 wBoss3Timer
+0f:c52a wBoss3Guns
+0f:c52b wBoss3Blink
+14:c52b wBoss4Timer
+14:c52c wBoss4Move
+0c:c52b wBoss6Timer
+0d:c52c wBoss5Lives
+0d:c52d wBoss5Timer
+08:c532 wBoss7Timer
+15:c520 wBossPhaseX
+15:c522 wBossPhaseY
+12:c520 wBossPhaseX
+12:c522 wBossPhaseY
+14:c520 wBossPhaseX
+14:c522 wBossPhaseY
+0c:c520 wBossPhaseX
+0c:c522 wBossPhaseY
+08:c520 wBossPhaseX
+08:c522 wBossPhaseY
+05:c520 wBossPhaseX
+05:c522 wBossPhaseY
+15:c524 wBoss1Part1[2]
+12:c524 wBoss2Part1[2]
+0f:c526 wBoss3Part1[2]
+0f:c522 wBoss3Part2[2]
+0f:c524 wBoss3Part3[2]
+14:c524 wBoss4Part1[2]
+14:c526 wBoss4Part2[2]
+14:c528 wBoss4Part3[2]
+0d:c52a wBoss5Part1[2]
+0d:c522 wBoss5Part2[2]
+0d:c524 wBoss5Part3[2]
+0d:c526 wBoss5Part4[2]
+0d:c528 wBoss5Part5[2]
+0c:c524 wBoss6Part1[2]
+0c:c526 wBoss6Part2[2]
+0c:c528 wBoss6Part3[2]
+08:c52a wBoss7Part1[2]
+08:c52c wBoss7Part2[2]
+08:c52e wBoss7Part3[2]
+08:c530 wBoss7Part4[2]
+08:c528 wBoss7Part5[2]
+08:c524 wBoss7Part6[2]
+08:c526 wBoss7Part7[2]
+05:c524 wBoss8Part1[2]
+05:c526 wBoss8Part2[2]
