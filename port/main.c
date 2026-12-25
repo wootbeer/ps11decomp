@@ -339,6 +339,24 @@ static void QuickLoad(void)
     longjmp(start, START_RESUME);
 }
 
+/* Select + Start opens the menu, but nobody presses both in the same frame. With Start first the game would pause, or
+ * begin, before the menu is there: so a gamepad's Start waits a moment for Select. One let go before that still counts. */
+static int start_waited;
+
+static unsigned HoldStart(unsigned down)
+{
+    enum { MOST = 5 };
+    if (down & KEY_START && down & KEY_SELECT) start_waited = MOST;
+    else if (down & KEY_START && start_waited < MOST && PadInUse()) {
+        start_waited++;
+        return down & ~(unsigned)KEY_START;
+    } else if (!(down & KEY_START)) {
+        if (start_waited && start_waited < MOST) down |= KEY_START;
+        start_waited = 0;
+    }
+    return down;
+}
+
 void WaitFrame(void)
 {
     enum { FAST = 4 };
@@ -366,11 +384,12 @@ void WaitFrame(void)
     if (!test.frames) PauseWhileAway();
     actions = ActionsDown(level_on);
     ignored &= actions;
-    actions &= ~ignored;
+    actions = HoldStart(actions & ~ignored);
     if ((actions & 0xff) == (KEY_SELECT | KEY_START)) actions |= ACTION_MENU; /* every gamepad has these; A and B too restart the game */
     if (want_menu || actions & ~before & ACTION_MENU) {
         want_menu = false;
         before = ignored = ~0u;
+        start_waited = 0;
         Menu();
         actions = 0;
     }

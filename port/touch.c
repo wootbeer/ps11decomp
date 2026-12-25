@@ -1,5 +1,5 @@
 /* Buttons on a touch screen: a stick for the directions wherever the left thumb goes down, and round
- * buttons on the right. They show once the screen is touched, and go when a gamepad or keyboard is used. */
+ * buttons on the right. They show on a phone, elsewhere once the screen is touched, and go when a gamepad or keyboard is used. */
 #include "port.h"
 #include <string.h>
 
@@ -12,7 +12,11 @@ static Button buttons[] = {{KEY_B, "B", 0, 0, 0}, {KEY_A, "A", 0, 0, 0}, {KEY_ST
 enum { BUTTONS = sizeof buttons / sizeof buttons[0] };
 
 static struct { bool down; SDL_FingerID id; bool stick; float x, y, from_x, from_y; } fingers[FINGERS];
+#ifdef SDL_PLATFORM_ANDROID
+static bool shown = true;       /* or a phone would show no way to do anything until it is touched */
+#else
 static bool shown;
+#endif
 static float width, height, unit;
 static float stick_x, stick_y; /* where the stick is drawn while nothing holds it */
 

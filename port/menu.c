@@ -100,13 +100,9 @@ static void BackRow(void)
 
 static bool HasTouch(void)
 {
-    static int has = -1;
-    if (has < 0) {
-        int count = 0;
-        SDL_free(SDL_GetTouchDevices(&count));
-        has = count > 0;
-    }
-    return has;
+    int count = 0; /* asked each time: Windows knows of a touch screen only once it was touched */
+    SDL_free(SDL_GetTouchDevices(&count));
+    return count > 0;
 }
 
 static void Top(void)
@@ -395,6 +391,15 @@ static void Pointer(float x, float y)
     pressed = true;
 }
 
+/* What opens the menu closes it too, unless it does something else here. */
+static bool OpensMenu(int key, int pad)
+{
+    const Binding *b = &bindings[ACTION_MENU_BIT];
+    for (int k = 0; k < KEYS_AN_ACTION; k++)
+        if (key ? b->keys[k] == key : b->pad[k] == pad) return true;
+    return false;
+}
+
 static void Key(const SDL_KeyboardEvent *k)
 {
     if (k->scancode == SDL_SCANCODE_F11 || (k->scancode == SDL_SCANCODE_RETURN && k->mod & SDL_KMOD_ALT)) {
@@ -424,18 +429,32 @@ static void Key(const SDL_KeyboardEvent *k)
     case SDL_SCANCODE_ESCAPE: case SDL_SCANCODE_BACKSPACE: case SDL_SCANCODE_AC_BACK: case SDL_SCANCODE_F1:
         back = !k->repeat;
         break;
-    default: break;
+    default:
+        back = !k->repeat && OpensMenu(k->scancode, -1);
+        break;
     }
 }
 
+static unsigned held_key;       /* a direction that is held on a gamepad: again and again, as a keyboard's */
+static Uint64 again_at;
+
 static void PadDirection(unsigned key)
 {
+    held_key = key;
+    again_at = SDL_GetTicks() + 400;
     switch (TurnedKeys(key)) {
     case KEY_UP: Move(-1); break;
     case KEY_DOWN: Move(1); break;
     case KEY_LEFT: turn = -1; break;
     case KEY_RIGHT: turn = 1; break;
     }
+}
+
+static void PadAgain(void)
+{
+    if (!held_key || waiting_for >= 0 || SDL_GetTicks() < again_at) return;
+    PadDirection(held_key);
+    again_at = SDL_GetTicks() + 90;
 }
 
 static void PadButton(int button)
@@ -451,22 +470,41 @@ static void PadButton(int button)
     case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: PadDirection(KEY_RIGHT); break;
     case SDL_GAMEPAD_BUTTON_SOUTH: case SDL_GAMEPAD_BUTTON_START: pressed = true; break;
     case SDL_GAMEPAD_BUTTON_EAST: case SDL_GAMEPAD_BUTTON_BACK: case SDL_GAMEPAD_BUTTON_RIGHT_STICK: back = true; break;
-    default: break;
+    default: back = OpensMenu(0, button); break;
     }
+}
+
+enum { LET_GO = 10000 };
+static int held[SDL_GAMEPAD_AXIS_COUNT];
+
+/* What is held as the menu opens does nothing in it until it was let go. */
+static void ReadAxes(void)
+{
+    int count = 0;
+    SDL_JoystickID *ids = SDL_GetGamepads(&count);
+    SDL_zeroa(held);
+    for (int i = 0; i < count; i++)
+        for (int a = 0; a < SDL_GAMEPAD_AXIS_COUNT; a++) {
+            int value = SDL_GetGamepadAxis(SDL_GetGamepadFromID(ids[i]), a);
+            if (SDL_abs(value) > LET_GO) held[a] = value > 0 ? 1 : -1;
+        }
+    SDL_free(ids);
 }
 
 /* Sticks and triggers as buttons: once each time they go past half-way. */
 static void Axis(const SDL_GamepadAxisEvent *a)
 {
-    static int held[SDL_GAMEPAD_AXIS_COUNT];
     if (a->axis >= SDL_GAMEPAD_AXIS_COUNT) return;
     int now = a->value > 18000 ? 1 : a->value < -18000 ? -1 : 0;
-    if (!now && SDL_abs(a->value) > 10000) return;
+    if (!now && SDL_abs(a->value) > LET_GO) return;
     if (now == held[a->axis]) return;
     held[a->axis] = now;
+    if (a->axis == SDL_GAMEPAD_AXIS_LEFTX || a->axis == SDL_GAMEPAD_AXIS_LEFTY) held_key = 0;
     if (!now) return;
     if (a->axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || a->axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) {
-        if (waiting_for >= 0) Bind(0, a->axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER ? PAD_LEFT_TRIGGER : PAD_RIGHT_TRIGGER);
+        int button = a->axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER ? PAD_LEFT_TRIGGER : PAD_RIGHT_TRIGGER;
+        if (waiting_for >= 0) Bind(0, button);
+        else back = OpensMenu(0, button);
     } else if (waiting_for < 0) {
         if (a->axis == SDL_GAMEPAD_AXIS_LEFTY) PadDirection(now < 0 ? KEY_UP : KEY_DOWN);
         if (a->axis == SDL_GAMEPAD_AXIS_LEFTX) PadDirection(now < 0 ? KEY_LEFT : KEY_RIGHT);
@@ -484,6 +522,8 @@ int RunMenu(SDL_Window *window, SDL_Renderer *r, int *level)
     turn = 0;
     pressed = back = false;
     pointer_down = false;
+    held_key = 0;
+    ReadAxes();
     ReadSlots();
     SDL_ShowCursor();
     ReleaseTouch();
@@ -496,7 +536,11 @@ int RunMenu(SDL_Window *window, SDL_Renderer *r, int *level)
             case SDL_EVENT_KEY_DOWN: Key(&e.key); break;
             case SDL_EVENT_GAMEPAD_BUTTON_DOWN: PadButton(e.gbutton.button); break;
             case SDL_EVENT_GAMEPAD_AXIS_MOTION: Axis(&e.gaxis); break;
-            case SDL_EVENT_GAMEPAD_ADDED: case SDL_EVENT_GAMEPAD_REMOVED: InputEvent(&e); break;
+            case SDL_EVENT_GAMEPAD_BUTTON_UP: held_key = 0; break;
+            case SDL_EVENT_GAMEPAD_ADDED: case SDL_EVENT_GAMEPAD_REMOVED:
+                held_key = 0;
+                InputEvent(&e);
+                break;
             case SDL_EVENT_MOUSE_BUTTON_DOWN: case SDL_EVENT_FINGER_DOWN: pointer_down = true; break;
             case SDL_EVENT_MOUSE_BUTTON_UP: {
                 int w, h;
@@ -510,6 +554,8 @@ int RunMenu(SDL_Window *window, SDL_Renderer *r, int *level)
             }
             if (turn || pressed || back) Act();
         }
+        if (!done) PadAgain();
+        if (turn) Act();
         SDL_Delay(15);
     }
     *level = chosen_level;
