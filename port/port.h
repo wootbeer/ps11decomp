@@ -17,11 +17,16 @@ const char *PortFolder(void);       /* where settings and saved games go */
 /* ---- settings.c ---- */
 enum { SCALE_WHOLE, SCALE_FIT };
 enum { TURN_NONE, TURN_LEFT, TURN_RIGHT };
+enum { TOUCH_NORMAL, TOUCH_SMALL, TOUCH_LARGE };
+enum { TOUCH_FAINT = 1, TOUCH_STRONG };
 enum { FILTER_NONE, FILTER_GRID, FILTER_SCANLINES, FILTER_SMOOTH };
+enum { HINTS = 3 }; /* starts that say where the menu is, unless it was opened */
 /* Everything that isn't as in the original is off (0) by default. */
 extern struct Settings {
     int full_screen, scale, filter, lcd_colors, all_sprites, wide, tall, turn, turn_pad;
-    int volume, rumble;
+    int volume, music, effects, rumble;
+    int touch_off, touch_size, touch_look, touch_mirrored, touch_raised, touch_buzz;
+    int pause_away, hints, window_w, window_h;
     int rapid_fire, endless_lives, endless_armor, endless_bombs;
     int fix_items, fix_ship_hits, fix_bomb;
     int rewind, fast_forward;
@@ -32,7 +37,8 @@ void SaveSettings(void);
 
 /* ---- input.c ---- */
 /* What a button can do: the Game Boy's (KEY_*, the low 8 bits), then the port's own. */
-enum { ACTION_MENU = 0x100, ACTION_REWIND = 0x200, ACTION_FAST = 0x400, ACTIONS = 11 };
+enum { ACTION_MENU = 0x100, ACTION_REWIND = 0x200, ACTION_FAST = 0x400, ACTION_SAVE = 0x800, ACTION_LOAD = 0x1000,
+       ACTIONS = 13, ACTION_MENU_BIT = 8 };
 enum { KEYS_AN_ACTION = 3, PAD_LEFT_TRIGGER = SDL_GAMEPAD_BUTTON_COUNT, PAD_RIGHT_TRIGGER, PAD_BUTTONS };
 typedef struct {
     const char *label, *name; /* in the menu; in the file */
@@ -43,9 +49,11 @@ extern Binding bindings[ACTIONS]; /* number i is bit i */
 void DefaultBindings(void);
 const char *PadButtonName(int button);
 void InputEvent(const SDL_Event *e);    /* gamepads that come and go, touch */
-unsigned ActionsDown(void);
+unsigned ActionsDown(bool level);       /* in a level, or its menus and stories */
 unsigned TurnedKeys(unsigned keys);     /* a gamepad's, if it is turned with the picture */
-void Rumble(float strength, int ms);
+bool PadInUse(void);                    /* rather than the keyboard or the screen */
+void Rumble(float strength, int ms);    /* the gamepads, or the phone while it is touched */
+void Buzz(void);                        /* the phone: a touch button went down */
 
 /* ---- touch.c ---- */
 void TouchEvent(const SDL_Event *e);
@@ -79,12 +87,17 @@ bool RewindFrame(void);                 /* a frame back; false: no more */
 void StateRestore(void);                /* the latest frame, again */
 void ForgetRewind(void);
 
+/* ---- note.c ---- */
+void ShowNote(const char *text);        /* for two seconds */
+void DrawNote(SDL_Renderer *renderer, bool hint);
+
 /* ---- menu.c ---- */
 enum { MENU_CONTINUE, MENU_RESUME, MENU_START_OVER, MENU_LEVEL, MENU_QUIT };
 int RunMenu(SDL_Window *window, SDL_Renderer *renderer, int *level); /* what to do then */
 
 /* ---- main.c ---- */
 void ApplySettings(void);
+void TryVolume(float of);               /* a tone, as loud as the volume times this */
 void QuitProgram(int code);
 
 #endif

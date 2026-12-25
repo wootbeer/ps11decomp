@@ -39,7 +39,7 @@ SDL3, CMake; Windows, Linux, Steam Deck, Android. The original's look and play b
 - [ ] Tried on real machines: Windows, a Steam Deck, Android phones
 - [ ] Releases: a signing key for Android, version tags
 
-## 5. Modern features (all off by default)
+## 5. Modern features (off by default, but for the pause)
 - [x] A menu over the game, for keyboard, gamepad, mouse and touch; settings are kept
 - [x] Saved games, rewind, fast-forward (`tools/states.py` checks that they are exact)
 - [x] Buttons of the player's choice, rapid fire, rumble
@@ -50,3 +50,6 @@ SDL3, CMake; Windows, Linux, Steam Deck, Android. The original's look and play b
 - [x] Widescreen in levels: 48 more pixels on each side, with the objects that the original hides there
 - [x] The title and the first logo go on at the sides in widescreen; the other screens are black there anyway
 - [x] A tall picture for upright screens, with the status bar under the field, and turned pictures (tate)
+- [x] A pause when the player goes to another window or app, or the gamepad goes away
+- [x] Quick save and load, volumes for music and effects, the window's size kept
+- [x] Touch buttons: size, look, side, height; the phone vibrates

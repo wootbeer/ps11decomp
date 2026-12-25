@@ -27,17 +27,26 @@ static void Layout(float w, float h)
     width = w;
     height = h;
     unit = SDL_min(w, h) / (w > h ? 8.5f : 7.0f);
+    /* larger ones have no room upright: there only the buttons grow, not what is between them */
+    if (settings.touch_size == TOUCH_SMALL) unit *= 0.8f;
+    if (settings.touch_size == TOUCH_LARGE && w > h) unit *= 1.15f;
+    float grown = settings.touch_size == TOUCH_LARGE && w < h ? 1.15f : 1;
+    /* sideways they can go up, but not over those at the top */
+    float up = w > h ? SDL_min(settings.touch_raised * h / 12, h - 5.9f * unit) : 0;
     for (int i = 0; i < BUTTONS; i++) {
         const float *p = w > h ? wide[i] : tall[i];
         buttons[i].x = (p[0] < 0 ? w : 0) + p[0] * unit;
         buttons[i].y = (p[1] < 0 ? h : 0) + p[1] * unit;
-        buttons[i].r = p[2] * unit;
+        buttons[i].r = p[2] * unit * grown;
+        if (i < 2) buttons[i].y -= up;
+        else if (w > h && i < 4) buttons[i].y = SDL_max(buttons[i].y - up, (i == 2 ? 2.1f : 0.7f) * unit);
+        if (settings.touch_mirrored) buttons[i].x = w - buttons[i].x;
     }
-    stick_x = 1.9f * unit;
-    stick_y = h - (w > h ? 1.9f : 3.2f) * unit;
+    stick_x = settings.touch_mirrored ? w - 1.9f * unit : 1.9f * unit;
+    stick_y = h - (w > h ? 1.9f : 3.2f) * unit - up;
 }
 
-bool TouchShown(void) { return shown; }
+bool TouchShown(void) { return shown && !settings.touch_off; }
 float TouchHeight(void) { return 4.4f * unit; }
 
 static bool Offered(const Button *b)
@@ -68,6 +77,7 @@ void TouchEvent(const SDL_Event *e)
         ReleaseTouch();
         return;
     }
+    if (settings.touch_off) return;
     if (e->type < SDL_EVENT_FINGER_DOWN || e->type > SDL_EVENT_FINGER_CANCELED) return;
     int i;
     float x = e->tfinger.x, y = e->tfinger.y;
@@ -85,7 +95,8 @@ void TouchEvent(const SDL_Event *e)
         if (i == FINGERS) return;
         fingers[i].down = true;
         fingers[i].id = e->tfinger.fingerID;
-        fingers[i].stick = x < width * 0.45f && !ButtonAt(x, y);
+        fingers[i].stick = (settings.touch_mirrored ? width - x : x) < width * 0.45f && !ButtonAt(x, y);
+        if (settings.touch_buzz && ButtonAt(x, y)) Buzz();
         fingers[i].from_x = x;
         fingers[i].from_y = y;
     }
@@ -143,8 +154,9 @@ void DrawTouch(SDL_Renderer *r)
 {
     int w, h;
     SDL_GetCurrentRenderOutputSize(r, &w, &h);
-    if (w != width || h != height) Layout(w, h);
-    if (!shown) return;
+    Layout(w, h);
+    if (!TouchShown()) return;
+    const float look = settings.touch_look == TOUCH_FAINT ? 0.5f : settings.touch_look == TOUCH_STRONG ? 2 : 1;
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
     unsigned keys = TouchActions();
     float x = stick_x, y = stick_y, kx = x, ky = y;
@@ -153,15 +165,15 @@ void DrawTouch(SDL_Renderer *r)
             x = fingers[i].from_x; y = fingers[i].from_y;
             kx = fingers[i].x; ky = fingers[i].y;
         }
-    Circle(r, x, y, 1.3f * unit, 0.12f);
-    Circle(r, kx, ky, 0.55f * unit, 0.25f);
+    Circle(r, x, y, 1.3f * unit, 0.12f * look);
+    Circle(r, kx, ky, 0.55f * unit, 0.25f * look);
     for (int i = 0; i < BUTTONS; i++) {
         const Button *b = &buttons[i];
         if (!Offered(b)) continue;
-        Circle(r, b->x, b->y, b->r, keys & b->key ? 0.45f : 0.2f);
+        Circle(r, b->x, b->y, b->r, (keys & b->key ? 0.45f : 0.2f) * look);
         float scale = SDL_max(1, SDL_floorf(b->r * (b->label[1] ? 1.75f / 6 : 1) / 8));
         SDL_SetRenderScale(r, scale, scale);
-        SDL_SetRenderDrawColorFloat(r, 1, 1, 1, 0.8f);
+        SDL_SetRenderDrawColorFloat(r, 1, 1, 1, SDL_min(0.8f * look, 1));
         SDL_RenderDebugText(r, b->x / scale - 4 * SDL_strlen(b->label), b->y / scale - 4, b->label);
         SDL_SetRenderScale(r, 1, 1);
     }

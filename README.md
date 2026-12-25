@@ -1,6 +1,6 @@
 # Project S-11 Decomp and Port
 
-A decomp of **Project S-11** (Paragon 5 / Sunsoft, 2001, Game Boy Color), to become readable C and a native
+A decomp of **Project S-11** (Paragon 5 / Sunsoft, 2001, Game Boy Color) into readable C, and a native
 port for Windows, Linux, the Steam Deck and Android on SDL3.
 
 Unofficial fan project, not affiliated with the rights holders. **No game files are included.** You need
@@ -14,7 +14,7 @@ The whole game plays, as the original did, with modern features to turn on if yo
 - [x] The whole game as readable C, checked against the original: played side by side for 150,000 frames, all of
       memory is the same in every one
 - [x] The SDL3 port for Windows, Linux, the Steam Deck and Android. New: not yet tried on many machines
-- [x] Modern features, all off by default
+- [x] Modern features, off by default
 
 ## Game Files
 You need the ROM of your own copy:
@@ -37,9 +37,13 @@ The program asks for it at the first start: choose the file or its zip, or drop 
 | (port) Menu | | Esc, F1 | Right stick press, Guide |
 | (port) Rewind | | R | Left trigger |
 | (port) Fast forward | | F | Right trigger |
+| (port) Quick save, quick load | | F5, F9 | |
+
+Outside the levels the gamepad's A and B change places, so that A (south) chooses.
 
 All of these can be changed in the menu. F11 or Alt+Enter: full screen. On a touch screen, a stick appears under your
-left thumb, the buttons on the right and the menu at the edge.
+left thumb, the buttons on the right and the menu at the edge; **Touch buttons** in the menu changes their size, look, side and height,
+or turns them off.
 
 ## Modern Features
 In the menu, which stops the game. Without them the game plays exactly as the original did.
@@ -54,7 +58,9 @@ In the menu, which stops the game. Without them the game plays exactly as the or
   the gamepad with it if it is part of the screen, as on a Steam Deck
 - **Picture**: whole pixels or as large as it fits; LCD grid, scanlines or smooth; the colors of the Game Boy Color's
   own screen; all sprites at once, without the flicker
-- **Play**: rapid fire, endless ships, armor or bombs, gamepad rumble
+- **Sound**: volumes for music and effects
+- **Play**: rapid fire, endless ships, armor or bombs, rumble (gamepad, or the phone itself)
+- **A pause** when you go to another window or app, or the gamepad goes away. The one thing that is on by default
 - **Fixes of the original's bugs**, each with its own switch: the hang with six items, the bomb that spares some enemies,
   and what hits the ship (harder: the original counts one hit a frame of each kind)
 - **Best score**, kept from levels played without the endless options
