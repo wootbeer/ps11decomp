@@ -44,7 +44,8 @@ SDL3, CMake; Windows, Linux, Steam Deck, Android. The original's look and play b
 - [x] Touch controls
 - [x] Builds on GitHub Actions
 - [ ] Tried on real machines: Windows, a Steam Deck, Android phones
-- [ ] Releases: a signing key for Android, version tags
+- [x] Releases are built and published from a version tag ([RELEASING.md](RELEASING.md))
+- [ ] The Android signing key, and the first release
 
 ## 5. Modern features (off by default, but for the pause)
 - [x] A menu over the game, for keyboard, gamepad, mouse and touch; settings are kept

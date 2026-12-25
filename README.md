@@ -16,6 +16,17 @@ The whole game plays, as the original did, with modern features to turn on if yo
 - [x] The SDL3 port for Windows, Linux, the Steam Deck and Android. New: not yet tried on many machines
 - [x] Modern features, off by default
 
+## Download
+Get the latest version from [Releases](https://github.com/wootbeer/ps11decomp/releases) (none yet: until then, a build from
+[Actions](https://github.com/wootbeer/ps11decomp/actions)). What changed is in [CHANGELOG.md](CHANGELOG.md).
+
+- **Windows**: the `windows-x64` download. Extract it and start `ProjectS11.exe`
+- **Linux**: the `linux-x64` download, the same way. It needs nothing installed
+- **Steam Deck**: the `linux-x64` download. In Desktop Mode, extract it and add `ProjectS11` to Steam with "Add a Non-Steam
+  Game". No Proton is needed. Start it once in Desktop Mode to choose the ROM, or put the ROM in `gamefiles` first
+- **Android**: install the APK. [Obtainium](https://github.com/ImranR98/Obtainium) can keep it updated: add
+  `https://github.com/wootbeer/ps11decomp`
+
 ## Game Files
 You need the ROM of your own copy:
 
@@ -71,6 +82,7 @@ See [BUILDING.md](BUILDING.md).
 ## Docs
 - [docs/PLAN.md](docs/PLAN.md): the road map
 - [docs/NOTES.md](docs/NOTES.md): how the game works
+- [docs/RELEASING.md](docs/RELEASING.md): how a release is made
 
 ## License
 The project's own code is GPL-3.0; see [COPYING](COPYING). The game itself remains the property of its rights
