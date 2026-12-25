@@ -87,6 +87,7 @@ static void Fade(int level, int end, int step, bool white)
 
 void FadeIn(void) { Fade(0, 32, 1, false); }
 void FadeOut(void) { Fade(31, -1, -1, false); }
+void FadeFromWhite(void) { Fade(0, 32, 1, true); } /* never used */
 void FadeToWhite(void) { Fade(31, -1, -1, true); }
 
 /* What the lines of the screen do this frame: nothing, or the volcano's heat. */

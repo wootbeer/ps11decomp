@@ -63,7 +63,7 @@ The fixes of the original's bugs have a test of their own, which needs no ROM:
 ```
 cc -std=gnu11 -o build/fixes rig/fixes.c game/*.c -lm && build/fixes
 ```
-`compare.py` takes about three minutes on four cores; add `20000 routines` or `1 whole` for one of the two halves.
+`compare.py` takes about three minutes on four cores; add `20000 routines` or `1 whole` for one of the two halves. Only both together reach all of the code.
 
 **Routines.** Plays the start of all eight levels, each mini boss and boss, a game over, the menus and
 thousands of made-up scenes. Each time the original runs a routine that is

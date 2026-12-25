@@ -140,3 +140,13 @@ Not fixed:
 
 ## Hidden
 On the title screen, Select three times, B twice, then Start shows the ending.
+
+## In the original, but never used
+All of it is in the C, and compared with the original.
+- **On the first Game Boy:** a screen that says the game is for the Game Boy Color only (`ColorOnlyScreen`).
+- **Levels:** tiles that move, as in the jungle and the forest, that no level has (`RunLevelUpdate`); an odd number of extra tiles;
+  the map loading while it stands still (`UpdateMapInPlace`); a way to give a level up, which goes to the ending
+  (`RunPlayerFunc`).
+- **Pictures:** a fade from white (`FadeFromWhite`); the volcano's heat with a wave that climbs (`HeatHazeSelect`).
+- **Sound:** a music command for the panning, without a number (`PAN`); music on again (`ResumeMusic`), effects off
+  (`SilenceEffects`), and the wave channel kept from the music and the effects (`HoldWaveChannel`).

@@ -41,6 +41,7 @@ class CodeMap:
         self.conflicts = []
         self.unresolved = {}   # bank 0 code that goes to a switchable bank: which isn't known
         self.jump_tables = {}  # offset -> number of pointers
+        self.data = set()      # where code that seems to go on doesn't: what is called before never returns
         self.dynamic = []      # jp hl / rst 0 that isn't in the far call routine
 
     def add(self, start, why, ref=None):
@@ -51,7 +52,7 @@ class CodeMap:
         while todo:
             o = todo.pop()
             while True:
-                if o >= len(self.rom) or self.kind[o] == OP:
+                if o >= len(self.rom) or self.kind[o] == OP or o in self.data:
                     break
                 bank, pc = loc(o)
                 i = sm83.decode(self.rom, o, pc)
@@ -184,13 +185,15 @@ def read_tables():
 
 def load(rom):
     m = CodeMap(rom)
+    m.data = {o for o, why in read_entries() if why == 'data'}
     for t in read_tables():
         for p, o in t.pointers(rom):
             m.add(o, 'table')
     for o in (0x100, 0x40, 0x48, 0x50, 0x58):
         m.add(o, 'entry')
     for o, why in read_entries():
-        m.add(o, why)
+        if why != 'data':
+            m.add(o, why)
     return m
 
 

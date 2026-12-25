@@ -59,6 +59,7 @@ static void AnimateTiles(u16 dest)
 static void RunLevelUpdate(void)
 {
     switch (wLevelUpdateFunc) {
+    case 0x52bc: CopyBlocks(0, 0x91c0, Rom(1, 0x78e0 + (hFrame & 0x30) * 4), 4); break; /* no level has it */
     case 0x52e1: AnimateTiles(0x9100); break; /* Bern Jungle */
     case 0x5305: AnimateTiles(0x9180); break; /* Lewap Forest */
     }
@@ -130,6 +131,14 @@ static void UpdateMap(void)
     } else if (wScrollTimer == 1) {
         LoadNextRow();
     }
+}
+
+/* Never used: loads the map's rows as it does when it scrolls, but stands still. */
+void UpdateMapInPlace(void)
+{
+    if (!wBombFlash) ShowScroll();
+    if (!--wScrollTimer) wScrollTimer = 5;
+    else if (wScrollTimer == 1) LoadNextRow();
 }
 
 void StartLevel(void)

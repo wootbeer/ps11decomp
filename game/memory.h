@@ -37,7 +37,7 @@ void WriteIo(u8 reg, u8 value);
 enum {
     IO_JOYP = 0x00, IO_DIV = 0x04, IO_NR10 = 0x10, IO_NR50 = 0x24, IO_NR51 = 0x25, IO_NR52 = 0x26, IO_WAVE = 0x30,
     IO_LCDC = 0x40, IO_STAT = 0x41, IO_SCY = 0x42, IO_SCX = 0x43, IO_LY = 0x44, IO_LYC = 0x45, IO_WY = 0x4a, IO_WX = 0x4b,
-    IO_BGPI = 0x68, IO_BGPD = 0x69, IO_OBPI = 0x6a, IO_OBPD = 0x6b
+    IO_BGP = 0x47, IO_OBP0 = 0x48, IO_OBP1 = 0x49, IO_BGPI = 0x68, IO_BGPD = 0x69, IO_OBPI = 0x6a, IO_OBPD = 0x6b
 };
 
 /* The CPU and all the targets are little-endian: a plain word is read as it is. */
@@ -92,6 +92,7 @@ static inline u16 RomWord(const u8 *p) { return p[0] | p[1] << 8; }
 #define wPaletteToLoad RAM8(0xc1a3)    /* 0xff none */
 #define wStateFunc RAM16(0xc1a4)       /* 0, or what runs in place of the level's own update */
 #define wStateBank RAM16(0xc1a6)
+#define wHeatHazeStep RAM8(0xc501)     /* only for HeatHazeSelect */
 #define wLevelUpdateFunc RAM16(0xc1a8)
 
 /* The map */
@@ -192,6 +193,7 @@ static inline u16 RomWord(const u8 *p) { return p[0] | p[1] << 8; }
 #define wScreenBuffer (&WRAM1(0xda00))
 
 #define hFrame HIGH8(0xff91)
+#define hIsColor HIGH8(0xff92)         /* the first Game Boy's is 1 */
 #define hKeys HIGH8(0xff97)
 #define hKeysChanged HIGH8(0xff98)
 #define hKeysPressed HIGH8(0xff99)
@@ -223,6 +225,10 @@ enum {
 void PlaySfx(u8 sfx);
 void PlaySong(u8 song);
 void StopMusic(void);
+void ResumeMusic(void);
+void SilenceEffects(void);
+void HoldWaveChannel(void);
+void FreeWaveChannel(void);
 void InitSound(void);
 void UpdateSound(void);
 
