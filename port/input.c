@@ -112,6 +112,21 @@ static unsigned ChoosingKeys(unsigned pad, bool level)
     return (pad & ~(unsigned)(KEY_A | KEY_B)) | (pad & KEY_A ? KEY_B : 0) | (pad & KEY_B ? KEY_A : 0);
 }
 
+/* Not all have a right stick to press. */
+bool PadHasMenuButton(void)
+{
+    int count = 0;
+    bool has = false;
+    SDL_JoystickID *ids = SDL_GetGamepads(&count);
+    for (int i = 0; i < count; i++) {
+        SDL_Gamepad *pad = SDL_GetGamepadFromID(ids[i]);
+        int button = bindings[ACTION_MENU_BIT].pad[0];
+        has |= pad && button >= 0 && (button >= SDL_GAMEPAD_BUTTON_COUNT || SDL_GamepadHasButton(pad, button));
+    }
+    SDL_free(ids);
+    return has;
+}
+
 static bool pad_in_use;
 bool PadInUse(void) { return pad_in_use; }
 

@@ -62,6 +62,8 @@ free ones for each kind.
 The routine is called by jumping to offset 14, so changing 15-16 changes what the object does: an enemy that dies
 becomes its explosion that way.
 
+The assembly has the names of all these (`OBJ_Y`, `FLAG_NO_HIT`, `ENEMY_...`, `SPRITE_...`): `decomp/constants.inc`.
+
 ## The ship
 - `wWeapon`: the high nibble is the weapon (0 Laser, 1 Sonic, 2 Missile, 3 Sinus, 4 Falling Flame), the low one its
   power, 0 to 4. Holding B fires again every `wFireDelay` frames; pressing it again is faster.
@@ -148,5 +150,8 @@ All of it is in the C, and compared with the original.
   the map loading while it stands still (`UpdateMapInPlace`); a way to give a level up, which goes to the ending
   (`RunPlayerFunc`).
 - **Pictures:** a fade from white (`FadeFromWhite`); the volcano's heat with a wave that climbs (`HeatHazeSelect`).
+- **Songs and effects:** a twelfth song (`SongUnused`, only in the options' song test), three patterns that are in no
+  song (`PatternUnused1` to `3`), and 14 of the 32 sound effects.
+- **Enemies:** `ENEMY_TRAIL_CARRIER`, `ENEMY_TURN_AND_FIRE_A` and `B`: no level's script has them.
 - **Sound:** a music command for the panning, without a number (`PAN`); music on again (`ResumeMusic`), effects off
   (`SilenceEffects`), and the wave channel kept from the music and the effects (`HoldWaveChannel`).

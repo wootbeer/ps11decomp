@@ -7,6 +7,7 @@
 c000 wOamA[160]
 c0a0 wOamB ; the second sprite buffer; at start, the A of the boot ROM
 c1a0 wPlayerFunc[2] ; what steers the ship: Player_ReadInput in play
+c19f wStackTop ; the stack goes down from here
 c1a3 wPaletteToLoad ; palette the main loop copies to video RAM this frame, $ff none; 8 and up are sprites'
 c1a4 wStateFunc[2] ; 0, or what runs each frame in place of the level's own update: address, then bank
 c1a6 wStateBank[2]
@@ -80,19 +81,19 @@ c200 wSpriteQueue[256] ; Y, X, sprite, flags: what is drawn this frame
 c500 wHeatHaze ; 1 in the volcano: a STAT interrupt waves the screen
 c501 wHeatHazeStep
 c502 wFadeMusic
-c503 wPlayerShots ; lists of objects, each with the list of its free ones after it
-c505 wPlayerShotsFree
-c507 wEnemyShots
-c509 wEnemyShotsFree
-c50b wEnemies
-c50d wEnemiesFree
-c50f wItems
-c511 wItemsFree
-c513 wBossParts
-c515 wBossPartsFree
-c517 wSmallExplosions
-c519 wSmallExplosionsFree
-c51b wDyingEnemies ; enemies that explode; they go back to wEnemiesFree
+c503 wPlayerShots[2] ; lists of objects, each with the list of its free ones after it
+c505 wPlayerShotsFree[2]
+c507 wEnemyShots[2]
+c509 wEnemyShotsFree[2]
+c50b wEnemies[2]
+c50d wEnemiesFree[2]
+c50f wItems[2]
+c511 wItemsFree[2]
+c513 wBossParts[2]
+c515 wBossPartsFree[2]
+c517 wSmallExplosions[2]
+c519 wSmallExplosionsFree[2]
+c51b wDyingEnemies[2] ; enemies that explode; they go back to wEnemiesFree
 c51d wObjectToFree[2]
 c51f wStateVars[256] ; what the state that runs keeps: up to $c52c
 c61f wMiniBoss ; its number, $80 added once it is beaten, $ff none
@@ -108,8 +109,8 @@ c62a wMiniBossSpeedY
 c62b wMiniBossBaseX
 c62c wMiniBossBaseY
 c62d wMiniBossSteps[2]
-d000 wPalette[64] ; as the game sets them
-d080 wSpritePalette[64]
+d000 wPalette[128] ; as the game sets them: 8 palettes of 4 for the map, 8 for sprites
+d080 wSpritePalette[128] ; the level's colours, to put back after a flash or a boss
 d100 wFadedPalette[128]
 da00 wScreenBuffer[1152]
 df80 wSfxPriority
@@ -132,6 +133,7 @@ dfa8 wOrderPtr[2]
 dfaa wSongBank[2]
 dfac wInstruments[2]
 dfae wInstrumentsBank[2]
+dfb0 wMusicUnused
 dfb1 wNoteFreq[8]
 dfb9 wNote[4]
 dfc1 wFreq[8]
@@ -166,6 +168,7 @@ ffac hSpriteQueueStart
 ffad hSpriteOrder ; the sprites go in forward and backward by turns
 ffae hShipKeys
 ffaf hShipKeysPressed
+ffb0 hUnused[2] ; only ever cleared, with the keys
 ffb2 hShipY[2]
 ffb4 hShipX[2]
 ffba hHazeScrollY
@@ -596,6 +599,8 @@ ffba hHazeScrollY
 06:60ee DrawMenu ; a: which menu and line
 06:618f CheckPassword ; Z set when it is right, and sets wLevel
 06:61d2 PasswordScreen
+0b:7900 ColorOnlyTiles
+0b:7d00 ColorOnlyMap ; 32 tiles a row
 0b:7f40 ColorOnlyScreen
 0e:5342 BriefingScreen ; MISSION and its number, stretched down the screen
 18:6910 StartWarp
@@ -902,7 +907,7 @@ d200 wMapBuffer[2048] ; the map around the screen: tile, attributes
 0d:c52c wBoss5Lives
 0d:c52d wBoss5Timer
 08:c532 wBoss7Timer
-15:c520 wBossPhaseX
+15:c520 wBossPhaseX ; once it is beaten, wBlastWidth and the next three
 15:c522 wBossPhaseY
 12:c520 wBossPhaseX
 12:c522 wBossPhaseY
@@ -914,28 +919,86 @@ d200 wMapBuffer[2048] ; the map around the screen: tile, attributes
 08:c522 wBossPhaseY
 05:c520 wBossPhaseX
 05:c522 wBossPhaseY
-15:c524 wBoss1Part1[2]
-12:c524 wBoss2Part1[2]
-0f:c526 wBoss3Part1[2]
-0f:c522 wBoss3Part2[2]
-0f:c524 wBoss3Part3[2]
-14:c524 wBoss4Part1[2]
-14:c526 wBoss4Part2[2]
-14:c528 wBoss4Part3[2]
-0d:c52a wBoss5Part1[2]
-0d:c522 wBoss5Part2[2]
-0d:c524 wBoss5Part3[2]
-0d:c526 wBoss5Part4[2]
-0d:c528 wBoss5Part5[2]
-0c:c524 wBoss6Part1[2]
-0c:c526 wBoss6Part2[2]
-0c:c528 wBoss6Part3[2]
-08:c52a wBoss7Part1[2]
-08:c52c wBoss7Part2[2]
-08:c52e wBoss7Part3[2]
-08:c530 wBoss7Part4[2]
-08:c528 wBoss7Part5[2]
-08:c524 wBoss7Part6[2]
-08:c526 wBoss7Part7[2]
-05:c524 wBoss8Part1[2]
-05:c526 wBoss8Part2[2]
+15:c524 wBoss1Core[2]
+12:c524 wBoss2Core[2]
+0f:c526 wBoss3Core[2]
+0f:c522 wBoss3Gun1[2]
+0f:c524 wBoss3Gun2[2]
+14:c524 wBoss4Core[2]
+14:c526 wBoss4Left[2]
+14:c528 wBoss4Right[2]
+0d:c52a wBoss5Core[2]
+0d:c522 wBoss5Gun1[2]
+0d:c524 wBoss5Gun2[2]
+0d:c526 wBoss5Gun3[2]
+0d:c528 wBoss5Gun4[2]
+0c:c524 wBoss6Core[2]
+0c:c526 wBoss6Left[2]
+0c:c528 wBoss6Right[2]
+08:c52a wBoss7Gun1[2]
+08:c52c wBoss7Gun2[2]
+08:c52e wBoss7Gun3[2]
+08:c530 wBoss7Gun4[2]
+08:c528 wBoss7Body[2]
+08:c524 wBoss7Eye1[2]
+08:c526 wBoss7Eye2[2]
+05:c524 wBoss8Core[2]
+05:c526 wBoss8Body[2]
+
+# --- the objects, in RAM bank 2: only InitObjects has their addresses
+02:d000 wPlayerShotObjects[625]
+02:d271 wEnemyShotObjects[500]
+02:d465 wEnemyObjects[500]
+02:d659 wItemObjects[250]
+02:d753 wBossPartObjects[250]
+02:d84d wSmallExplosionObjects[400]
+
+# --- the rest of what states keep
+01:c51f wStateTimer
+01:c520 wBlastWidth ; the bosses set these four when they are beaten; the warp has its step in the first
+01:c521 wBlastHeight
+01:c522 wBlastX
+01:c523 wBlastY
+06:c51f wPasswordPlace ; the digit the cursor is at
+06:c520 wPasswordFrame
+06:c521 wPasswordDigits[4]
+12:c526 wBoss2Part2[2] ; never set, but freed
+0c:c52c wBoss6Move
+05:c52a wBoss8Move
+0f:c520 wBossPhaseX
+0d:c520 wBossPhaseX
+05:c51f wStateTimer
+08:c51f wStateTimer
+0c:c51f wStateTimer
+0d:c51f wStateTimer
+0f:c51f wStateTimer
+12:c51f wStateTimer
+14:c51f wStateTimer
+15:c51f wStateTimer
+
+# --- which step each boss's fight is at
+05:7d38 Boss8Moves
+0c:5dbb Boss6Moves
+12:7cb9 Boss2Moves
+14:79ad Boss4Moves
+
+# --- the cartridge's header
+00:0104 HeaderLogo ; Nintendo's, checked by the Game Boy
+00:0134 HeaderTitle
+00:013f HeaderCode
+00:0143 HeaderColorOnly
+00:0144 HeaderLicensee
+00:0146 HeaderSuperGameBoy
+00:0147 HeaderCartridge ; MBC5, no RAM
+00:0148 HeaderRomSize ; 512 KB
+00:0149 HeaderRamSize
+00:014a HeaderRegion ; not Japan
+00:014b HeaderOldLicensee ; $33: see HeaderLicensee
+00:014c HeaderVersion
+00:014d HeaderChecksum
+00:014e HeaderRomChecksum
+
+# --- what nothing plays
+10:7f98 PatternUnused1 ; music
+1a:702e PatternUnused2
+1e:7c0e PatternUnused3

@@ -34,7 +34,7 @@ The program asks for it at the first start: choose the file or its zip, or drop 
 | A | Bomb | X, K | B, Y (east, north) |
 | Start | Pause | Enter | Start |
 | Select | | Right Shift, Backspace, Tab | Back |
-| (port) Menu | | Esc, F1 | Right stick press, Guide |
+| (port) Menu | | Esc, F1 | Right stick press, Guide, or Select + Start |
 | (port) Rewind | | R | Left trigger |
 | (port) Fast forward | | F | Right trigger |
 | (port) Quick save, quick load | | F5, F9 | |
