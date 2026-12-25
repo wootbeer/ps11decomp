@@ -25,6 +25,7 @@ static int start_level;
 static unsigned actions; /* the buttons that are down, for this frame */
 static bool level_on;
 static bool want_menu;
+bool helped;
 
 /* For tests: runs without waiting, takes the buttons from a file, saves pictures. */
 static struct { long frames, frame; const u8 *keys; size_t keys_size; const char *pictures; SDL_IOStream *sound; long state, rewind, level; bool settings; } test;
@@ -67,21 +68,18 @@ void ApplySettings(void)
     int shape_w, shape_h;
     PictureShape(&shape_w, &shape_h);
     if (!full && (was_w != shape_w || was_h != shape_h)) { /* the window gets the picture's shape, about as large */
-        int w, h, long_side;
+        int w, h;
         SDL_Rect area = {0, 0, 1 << 14, 1 << 14};
         SDL_GetWindowSize(window, &w, &h);
         SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(window), &area);
+        /* the pixels stay as large as they are, or were before a shape that had no room for that */
+        static float wanted, got;
+        float scale = SDL_min((float)w / was_w, (float)h / was_h);
+        if (!wanted || SDL_fabsf(scale - got) > 0.05f) wanted = scale;
+        got = SDL_min(wanted, SDL_min((float)area.w / shape_w, area.h * 0.9f / shape_h));
         was_w = shape_w;
         was_h = shape_h;
-        if (shape_w > shape_h) {
-            h = SDL_min(SDL_min(w, h), area.w * shape_h / shape_w);
-            w = h * shape_w / shape_h;
-        } else {
-            long_side = SDL_min(SDL_max(w, h), area.h * 9 / 10);
-            w = long_side * shape_w / shape_h;
-            h = long_side;
-        }
-        SDL_SetWindowSize(window, w, h);
+        SDL_SetWindowSize(window, (int)(got * shape_w + 0.5f), (int)(got * shape_h + 0.5f));
     }
     moreSprites.on = settings.all_sprites || settings.wide; /* the 40 don't have those at the sides */
     fixes = (struct Fixes){.items = settings.fix_items, .shipHits = settings.fix_ship_hits, .bomb = settings.fix_bomb};
@@ -112,18 +110,18 @@ static void HandleEvent(const SDL_Event *e)
         if (e->key.scancode == SDL_SCANCODE_F11 || (e->key.scancode == SDL_SCANCODE_RETURN && e->key.mod & SDL_KMOD_ALT)) {
             settings.full_screen = !settings.full_screen;
             ApplySettings();
+            if (settings.full_screen) SDL_HideCursor();
+            else SDL_ShowCursor();
         }
         break;
     case SDL_EVENT_GAMEPAD_REMOVED: /* its batteries are empty, say */
         if (level_on && PadInUse()) want_menu = true;
         break;
-    case SDL_EVENT_DID_ENTER_FOREGROUND: /* back in the app */
-        if (level_on && settings.pause_away) want_menu = true;
-        break;
     }
 }
 
-/* What can't wait until the events are read, or comes while the menu reads them. */
+/* What can't wait until the events are read, or comes while the menu reads them. Those of the app's coming and
+ * going are only ever sent here. */
 static bool SDLCALL Watch(void *data, SDL_Event *e)
 {
     (void)data;
@@ -132,6 +130,7 @@ static bool SDLCALL Watch(void *data, SDL_Event *e)
         SaveSlot(LAST_SLOT);
         SaveSettings();
     }
+    if (e->type == SDL_EVENT_DID_ENTER_FOREGROUND && level_on && settings.pause_away) want_menu = true;
     return true;
 }
 
@@ -261,6 +260,7 @@ static void Menu(void)
     settings.hints = HINTS;
     if (audio) SDL_PauseAudioStreamDevice(audio);
     int what = RunMenu(window, renderer, &start_level);
+    want_menu = false; /* it was open already */
     if (settings.full_screen) SDL_HideCursor();
     if (audio) SDL_ResumeAudioStreamDevice(audio);
     switch (what) {
@@ -390,7 +390,11 @@ void LevelFrame(bool playing)
     static u8 armor, flash;
     level_on = playing;
     StateFrame(playing);
-    if (!playing) return;
+    if (!playing) {
+        armor = 0;      /* what a loaded game has less of was not lost now */
+        flash = 0xff;
+        return;
+    }
     if (settings.rumble) {
         if (wArmor < armor) Rumble(wArmor ? 0.5f : 1, wArmor ? 120 : 500);
         if (wBombFlash > flash) Rumble(0.8f, 400);
@@ -401,7 +405,8 @@ void LevelFrame(bool playing)
     armor = wArmor;
     flash = wBombFlash;
     int score = (wScoreHigh >> 4) * 1000 + (wScoreHigh & 15) * 100 + (wScoreLow >> 4) * 10 + (wScoreLow & 15);
-    bool helped = settings.endless_lives || settings.endless_armor || settings.endless_bombs;
+    if (!score) helped = false; /* a new game */
+    helped |= settings.endless_lives || settings.endless_armor || settings.endless_bombs;
     if (!helped && score > settings.best_score) settings.best_score = score;
 }
 
@@ -545,12 +550,12 @@ int main(int argc, char **argv)
     if (settings.full_screen) SDL_HideCursor();
     if (!OpenPicture(window, renderer)) Fail("the picture");
     if (same_size) PictureShape(&was_w, &was_h);
-    if (settings.hints < HINTS) settings.hints++;
     SDL_AddEventWatch(Watch, NULL);
 
     u8 *rom = rom_path ? LoadRom(rom_path) : FindRom();
     if (!rom && test.frames) { SDL_Log("no ROM"); Quit(2); }
     mem.rom = rom ? rom : AskForRom();
+    if (settings.hints < HINTS) settings.hints++;
 
     if (!test.frames && SDL_InitSubSystem(SDL_INIT_AUDIO)) {
         const SDL_AudioSpec spec = {SDL_AUDIO_F32, 2, SOUND_RATE};
