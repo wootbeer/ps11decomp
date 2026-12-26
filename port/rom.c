@@ -209,7 +209,57 @@ static u8 *RomInFolder(const char *folder)
     return rom;
 }
 
-/* %APPDATA%, ~/.local/share, the app's files on Android. */
+#ifndef SDL_PLATFORM_ANDROID
+static bool FileIn(const char *folder, const char *name)
+{
+    char *path;
+    SDL_asprintf(&path, "%s%s", folder, name);
+    bool there = SDL_GetPathInfo(path, NULL);
+    SDL_free(path);
+    return there;
+}
+
+/* Makes the file if there is none. False if the folder can't be written to. */
+static bool MarkPortable(const char *folder)
+{
+    static const char text[] = "Settings, saved games and the ROM are kept in this folder while this file is here.\r\n"
+                               "Without it they are kept in your user folder. See COMMAND_LINE.md.\r\n";
+    bool there = FileIn(folder, "portable.txt");
+    char *path;
+    SDL_asprintf(&path, "%sportable.txt", folder);
+    SDL_IOStream *f = SDL_IOFromFile(path, "ab");
+    SDL_free(path);
+    if (!f) return false;
+    bool ok = there || SDL_WriteIO(f, text, sizeof text - 1) == sizeof text - 1;
+    return SDL_CloseIO(f) && ok;
+}
+
+/* The program's own folder with portable.txt in it, which a new player gets. Else the user's: %APPDATA%,
+ * ~/.local/share. That is for those who played before there was a choice, who took the file away, or whose program
+ * is where it can't write. */
+static void ChooseFolder(char *folder, size_t size)
+{
+    const char *base = test.frames ? NULL : SDL_GetBasePath();
+    if (base && FileIn(base, "portable.txt") && MarkPortable(base)) {
+        SDL_strlcpy(folder, base, size);
+        return;
+    }
+    char *user = SDL_GetPrefPath("wootbeer", "Project S-11"); /* makes it too */
+    if (base && !(user && FileIn(user, "settings.txt")) && !FileIn(base, "settings.txt") && MarkPortable(base)) {
+        SDL_strlcpy(folder, base, size);
+        for (int i = 0; user && i < 2; i++) { /* it and the one it is in, if they are empty: the system refuses otherwise */
+            size_t n = SDL_strlen(user);
+            user[n - 1] = 0;
+            SDL_RemovePath(user);
+            while (--n && user[n - 1] != '/' && user[n - 1] != '\\') user[n - 1] = 0;
+        }
+    } else {
+        SDL_strlcpy(folder, user ? user : "./", size);
+    }
+    SDL_free(user);
+}
+#endif
+
 const char *PortFolder(void)
 {
     static char folder[1024];
@@ -217,9 +267,12 @@ const char *PortFolder(void)
 #ifdef SDL_PLATFORM_ANDROID
     SDL_snprintf(folder, sizeof folder, "%s/", SDL_GetAndroidInternalStoragePath());
 #else
-    char *pref = SDL_GetPrefPath("wootbeer", "Project S-11");
-    SDL_snprintf(folder, sizeof folder, "%s", pref ? pref : "./");
-    SDL_free(pref);
+    if (options.data && *options.data) {
+        SDL_CreateDirectory(options.data);
+        SDL_snprintf(folder, sizeof folder, "%s/", options.data);
+    } else {
+        ChooseFolder(folder, sizeof folder);
+    }
 #endif
     return folder;
 }

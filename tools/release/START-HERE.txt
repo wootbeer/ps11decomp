@@ -8,4 +8,6 @@ The game itself is not included: you need the ROM of your own copy.
    Or put it in the gamefiles folder next to the program before you start.
 3. Esc or F1 opens the menu with everything that is new; on a gamepad, Select + Start. F11 is full screen.
 
+Your settings and saved games are kept in this folder too. Options for shortcuts and frontends: COMMAND_LINE.md
+
 More: README.md, and https://github.com/wootbeer/ps11decomp

@@ -3,20 +3,28 @@
 
 struct Settings settings = {.volume = 10, .music = 10, .effects = 10, .pause_away = 1, .start_lives = 4, .slot = 1};
 
-static const struct { const char *name; int *value, most; } lines[] = {
-    {"full screen", &settings.full_screen, 1}, {"scale", &settings.scale, 1}, {"filter", &settings.filter, 3},
-    {"lcd colors", &settings.lcd_colors, 1}, {"wide", &settings.wide, 1}, {"tall", &settings.tall, 1}, {"turn", &settings.turn, 2},
-    {"turn pad", &settings.turn_pad, 1}, {"all sprites", &settings.all_sprites, 1}, {"volume", &settings.volume, 10},
-    {"music", &settings.music, 10}, {"effects", &settings.effects, 10}, {"pause away", &settings.pause_away, 1},
-    {"touch off", &settings.touch_off, 1}, {"touch size", &settings.touch_size, 2}, {"touch look", &settings.touch_look, 2},
-    {"touch mirrored", &settings.touch_mirrored, 1}, {"touch raised", &settings.touch_raised, 3}, {"touch buzz", &settings.touch_buzz, 1},
-    {"hints", &settings.hints, HINTS}, {"window width", &settings.window_w, 1 << 14}, {"window height", &settings.window_h, 1 << 14},
-    {"rumble", &settings.rumble, 1}, {"rapid fire", &settings.rapid_fire, 1}, {"endless lives", &settings.endless_lives, 1},
-    {"endless armor", &settings.endless_armor, 1}, {"endless bombs", &settings.endless_bombs, 1}, {"fix six items", &settings.fix_items, 1},
-    {"fix ship hits", &settings.fix_ship_hits, 1}, {"fix bomb", &settings.fix_bomb, 1},
-    {"rewind", &settings.rewind, 1}, {"fast forward", &settings.fast_forward, 1}, {"start lives", &settings.start_lives, 5},
-    {"slot", &settings.slot, SLOTS - 1}, {"best score", &settings.best_score, 9999}
+/* values: in the order of their numbers, for the command line. None: off and on, or a number. */
+static const struct { const char *name; int *value, least, most; const char *values; } lines[] = {
+    {"full screen", &settings.full_screen, 0, 1, NULL}, {"scale", &settings.scale, 0, 1, "whole fit"},
+    {"filter", &settings.filter, 0, 3, "none grid scanlines smooth"}, {"lcd colors", &settings.lcd_colors, 0, 1, NULL},
+    {"wide", &settings.wide, 0, 1, NULL}, {"tall", &settings.tall, 0, 1, NULL}, {"turn", &settings.turn, 0, 2, "off left right"},
+    {"turn pad", &settings.turn_pad, 0, 1, NULL}, {"all sprites", &settings.all_sprites, 0, 1, NULL},
+    {"volume", &settings.volume, 0, 10, NULL}, {"music", &settings.music, 0, 10, NULL}, {"effects", &settings.effects, 0, 10, NULL},
+    {"pause away", &settings.pause_away, 0, 1, NULL}, {"touch off", &settings.touch_off, 0, 1, NULL},
+    {"touch size", &settings.touch_size, 0, 2, "normal small large"}, {"touch look", &settings.touch_look, 0, 2, "normal faint strong"},
+    {"touch mirrored", &settings.touch_mirrored, 0, 1, NULL}, {"touch raised", &settings.touch_raised, 0, 3, NULL},
+    {"touch buzz", &settings.touch_buzz, 0, 1, NULL}, {"rumble", &settings.rumble, 0, 1, NULL},
+    {"rapid fire", &settings.rapid_fire, 0, 1, NULL}, {"endless lives", &settings.endless_lives, 0, 1, NULL},
+    {"endless armor", &settings.endless_armor, 0, 1, NULL}, {"endless bombs", &settings.endless_bombs, 0, 1, NULL},
+    {"fix six items", &settings.fix_items, 0, 1, NULL}, {"fix ship hits", &settings.fix_ship_hits, 0, 1, NULL},
+    {"fix bomb", &settings.fix_bomb, 0, 1, NULL}, {"rewind", &settings.rewind, 0, 1, NULL},
+    {"fast forward", &settings.fast_forward, 0, 1, NULL}, {"start lives", &settings.start_lives, 3, 5, NULL},
+    {"slot", &settings.slot, 1, SLOTS - 1, NULL}, {"window width", &settings.window_w, 0, 1 << 14, NULL},
+    {"window height", &settings.window_h, 0, 1 << 14, NULL},
+    /* the port's own, not for the command line */
+    {"hints", &settings.hints, 0, HINTS, NULL}, {"best score", &settings.best_score, 0, 9999, NULL}
 };
+enum { LINES = SDL_arraysize(lines), FOR_PLAYERS = LINES - 2 };
 
 static char *SettingsPath(void)
 {
@@ -45,8 +53,8 @@ void LoadSettings(void)
         if (!value) continue;
         *value = 0;
         value += 3;
-        for (size_t i = 0; i < SDL_arraysize(lines); i++)
-            if (!SDL_strcmp(line, lines[i].name)) *lines[i].value = SDL_clamp(SDL_atoi(value), 0, lines[i].most);
+        for (int i = 0; i < LINES; i++)
+            if (!SDL_strcmp(line, lines[i].name)) *lines[i].value = SDL_clamp(SDL_atoi(value), lines[i].least, lines[i].most);
         for (int i = 0; i < ACTIONS; i++) {
             size_t n = SDL_strlen(bindings[i].name);
             if (SDL_strncmp(line, bindings[i].name, n)) continue;
@@ -55,8 +63,6 @@ void LoadSettings(void)
         }
     }
     SDL_free(text);
-    settings.start_lives = SDL_max(settings.start_lives, 3);
-    settings.slot = SDL_max(settings.slot, 1);
 }
 
 void SaveSettings(void)
@@ -65,7 +71,7 @@ void SaveSettings(void)
     SDL_asprintf(&temp, "%s.new", path);
     SDL_IOStream *f = SDL_IOFromFile(temp, "wb");
     if (f) {
-        for (size_t i = 0; i < SDL_arraysize(lines); i++) SDL_IOprintf(f, "%s = %d\n", lines[i].name, *lines[i].value);
+        for (int i = 0; i < LINES; i++) SDL_IOprintf(f, "%s = %d\n", lines[i].name, *lines[i].value);
         for (int i = 0; i < ACTIONS; i++) {
             const Binding *b = &bindings[i];
             SDL_IOprintf(f, "%s keys = %d %d %d\n", b->name, b->keys[0], b->keys[1], b->keys[2]);
@@ -75,4 +81,76 @@ void SaveSettings(void)
     }
     SDL_free(temp);
     SDL_free(path);
+}
+
+/* ---- As the player writes them on the command line ---- */
+
+/* Without regard to case and to what is between the words: full-screen, full_screen, FullScreen. The word ends
+ * at its end or, in a list, at a space. */
+static bool Same(const char *written, const char *word, bool list)
+{
+    for (;; written++, word++) {
+        while (*written == '-' || *written == '_' || *written == ' ') written++;
+        while (*word == ' ' && !list) word++;
+        if (!*word || *word == ' ') return !*written;
+        if (SDL_tolower((unsigned char)*written) != *word) return false;
+    }
+}
+
+/* Which word of a list, or -1. */
+static int WordIn(const char *written, const char *list)
+{
+    for (int n = 0; list; n++) {
+        if (Same(written, list, true)) return n;
+        list = SDL_strchr(list, ' ');
+        if (list) list++;
+    }
+    return -1;
+}
+
+int SetSetting(const char *name, const char *value)
+{
+    for (int i = 0; i < FOR_PLAYERS; i++) {
+        if (!Same(name, lines[i].name, false)) continue;
+        bool is_switch = lines[i].most == 1 && !lines[i].values;
+        int n = -1;
+        char *end;
+        if (!value) n = is_switch ? 1 : -1;
+        else if (lines[i].values) n = WordIn(value, lines[i].values);
+        else if (is_switch && (n = WordIn(value, "off on false true no yes")) >= 0) n &= 1;
+        if (n < 0 && value && *value) {
+            long number = SDL_strtol(value, &end, 10);
+            if (!*end && number >= lines[i].least && number <= lines[i].most) n = number;
+        }
+        if (n < 0) return SET_BAD_VALUE;
+        *lines[i].value = n;
+        return SET_DONE;
+    }
+    return SET_NO_SUCH;
+}
+
+void ListSettings(char *text, size_t size)
+{
+    SDL_strlcpy(text, "Setting            Now        Values\n", size);
+    for (int i = 0; i < FOR_PLAYERS; i++) {
+        char name[24], values[40], now[16], line[96];
+        const char *list = lines[i].values ? lines[i].values : lines[i].most == 1 ? "off on" : NULL;
+        SDL_strlcpy(name, lines[i].name, sizeof name);
+        for (char *c = name; *c; c++)
+            if (*c == ' ') *c = '-';
+        if (list) {
+            SDL_strlcpy(values, list, sizeof values);
+            for (int n = *lines[i].value; n; n--) list = SDL_strchr(list, ' ') + 1;
+            SDL_strlcpy(now, list, sizeof now);
+            if (SDL_strchr(now, ' ')) *SDL_strchr(now, ' ') = 0;
+        } else {
+            SDL_snprintf(values, sizeof values, "%d to %d", lines[i].least, lines[i].most);
+            SDL_snprintf(now, sizeof now, "%d", *lines[i].value);
+        }
+        SDL_snprintf(line, sizeof line, "--%-16s %-10s %s\n", name, now, values);
+        SDL_strlcat(text, line, size);
+    }
+    SDL_strlcat(text, "\nKept in: ", size);
+    SDL_strlcat(text, PortFolder(), size);
+    SDL_strlcat(text, "\n", size);
 }

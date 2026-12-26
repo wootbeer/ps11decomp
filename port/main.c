@@ -27,8 +27,9 @@ static bool level_on;
 static bool want_menu;
 bool helped;
 
-/* For tests: runs without waiting, takes the buttons from a file, saves pictures. */
-static struct { long frames, frame; const u8 *keys; size_t keys_size; const char *pictures; SDL_IOStream *sound; long state, rewind, level; bool settings; } test;
+static const u8 *test_keys;
+static size_t test_keys_size;
+static SDL_IOStream *test_sound;
 
 enum { SOUND_RATE = 48000 };
 
@@ -41,7 +42,7 @@ static void KeepWindowSize(void)
 
 static void Quit(int code)
 {
-    if (test.sound) SDL_CloseIO(test.sound);
+    if (test_sound) SDL_CloseIO(test_sound);
     if (!test.frames && window) {
         SaveSlot(LAST_SLOT); /* if a level is being played */
         KeepWindowSize();
@@ -90,7 +91,7 @@ void ApplySettings(void)
 /* The Game Boy's. A real pad can't press left and right at once, and the game doesn't expect it. */
 static u8 Buttons(void)
 {
-    if (test.frames) return test.frame < (long)test.keys_size ? test.keys[test.frame] : 0;
+    if (test.frames) return test.frame < (long)test_keys_size ? test_keys[test.frame] : 0;
     u8 keys = actions;
     if ((keys & (KEY_LEFT | KEY_RIGHT)) == (KEY_LEFT | KEY_RIGHT)) keys &= ~(KEY_LEFT | KEY_RIGHT);
     if ((keys & (KEY_UP | KEY_DOWN)) == (KEY_UP | KEY_DOWN)) keys &= ~(KEY_UP | KEY_DOWN);
@@ -188,7 +189,7 @@ static void PlayFrame(bool heard)
         hwVolumes[ch] = v * v / 100.0f;
     }
     HwSound(samples, count);
-    if (test.sound) SDL_WriteIO(test.sound, samples, count * FRAME);
+    if (test_sound) SDL_WriteIO(test_sound, samples, count * FRAME);
     if (audio && heard && waiting < WANTED * 4) SDL_PutAudioStreamData(audio, samples, count * FRAME);
 }
 
@@ -520,34 +521,18 @@ static void Fail(const char *what)
 
 int main(int argc, char **argv)
 {
-    const char *rom_path = NULL;
-    bool full = false, window_only = false;
-    for (int i = 1; i < argc; i++) {
-        size_t size;
-        if (!SDL_strcmp(argv[i], "--fullscreen")) full = true;
-        else if (!SDL_strcmp(argv[i], "--window")) window_only = true;
-        else if (!SDL_strcmp(argv[i], "--test-settings")) test.settings = true;
-        else if (!SDL_strcmp(argv[i], "--test-state") && i + 1 < argc) test.state = SDL_atoi(argv[++i]);
-        else if (!SDL_strcmp(argv[i], "--test-rewind") && i + 1 < argc) settings.rewind = test.rewind = SDL_atoi(argv[++i]);
-        else if (!SDL_strcmp(argv[i], "--test-level") && i + 1 < argc) test.level = SDL_atoi(argv[++i]);
-        else if (!SDL_strcmp(argv[i], "--test-frames") && i + 1 < argc) test.frames = SDL_atoi(argv[++i]);
-        else if (!SDL_strcmp(argv[i], "--test-keys") && i + 1 < argc) {
-            test.keys = SDL_LoadFile(argv[++i], &size);
-            test.keys_size = test.keys ? size : 0;
-        }
-        else if (!SDL_strcmp(argv[i], "--test-pictures") && i + 1 < argc) test.pictures = argv[++i];
-        else if (!SDL_strcmp(argv[i], "--test-sound") && i + 1 < argc) test.sound = SDL_IOFromFile(argv[++i], "wb");
-        else rom_path = argv[i];
-    }
+    ReadOptions(argc, argv, false);
+    if (test.frames && !test.settings) DefaultBindings();
+    else LoadSettings();
+    ReadOptions(argc, argv, true);
+    if (SayAndQuit()) return 0;
+    if (test.keys) test_keys = SDL_LoadFile(test.keys, &test_keys_size);
+    if (test.sound) test_sound = SDL_IOFromFile(test.sound, "wb");
     SDL_SetAppMetadata("Project S-11", PORT_VERSION, "io.github.wootbeer.ps11");
     SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
     SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight Portrait PortraitUpsideDown");
     if (!SDL_Init(SDL_INIT_VIDEO)) Fail("SDL");
-    if (test.frames && !test.settings) DefaultBindings();
-    else LoadSettings();
-    if (full) settings.full_screen = 1;
-    if (window_only) settings.full_screen = 0;
 #ifdef SDL_PLATFORM_ANDROID
     settings.full_screen = 1;
 #endif
@@ -572,9 +557,15 @@ int main(int argc, char **argv)
     if (same_size) PictureShape(&was_w, &was_h);
     SDL_AddEventWatch(Watch, NULL);
 
-    u8 *rom = rom_path ? LoadRom(rom_path) : FindRom();
+    u8 *rom = options.rom ? LoadRom(options.rom) : FindRom();
     if (!rom && test.frames) { SDL_Log("no ROM"); Quit(2); }
+    if (rom && options.rom && !test.frames) { /* the next start needs no option */
+        u8 *kept = FindRom();
+        if (!kept) KeepRom(rom);
+        SDL_free(kept);
+    }
     mem.rom = rom ? rom : AskForRom();
+    if (options.problem[0]) ShowNote(options.problem);
     if (settings.hints < HINTS) settings.hints++;
 
     if (!test.frames && SDL_InitSubSystem(SDL_INIT_AUDIO)) {
@@ -586,9 +577,12 @@ int main(int argc, char **argv)
 
     HwReset();
     int how = setjmp(start); /* the game comes back here when it starts over */
-    if (how == START_FIRST && test.level >= 1 && test.level <= 8) {
+    if (how == START_FIRST && options.level) {
         how = START_LEVEL;
-        start_level = test.level - 1;
+        start_level = options.level - 1;
+    } else if (how == START_FIRST && options.load >= 0) {
+        if (LoadSlot(options.load)) how = START_RESUME;
+        else ShowNote("There is no saved game to go on with");
     }
     HwSprites(NULL, 0);
     level_on = false;
