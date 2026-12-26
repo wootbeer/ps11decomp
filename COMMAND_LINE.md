@@ -35,21 +35,27 @@ isn't understood, the game says so and starts anyway.
 | `full-screen` | on, off | |
 | `window-width`, `window-height` | a number | Give both |
 | `wide` | on, off | Widescreen |
+| `sides` | ground, fade, color | At the sides of the wide field: the ground, a fade into the level's most common color, or that color |
+| `sides-dim` | 0 to 10 | How much darker the sides are |
 | `tall` | on, off | Tall picture on upright screens |
 | `turn` | off, left, right | Turn the picture |
 | `turn-pad` | on, off | Turn the gamepad with it |
 | `scale` | whole, fit | Whole pixels, or as large as it fits |
-| `filter` | none, grid, scanlines, smooth | |
+| `filter` | none, grid, scanlines, smooth, rounded | rounded: smooth edges, and shades in place of checkerboards |
+| `smooth-motion` | on, off | The ground and all on it move evenly, with as many pictures a second as your screen shows |
+| `show-fps` | on, off | Pictures a second, in the corner |
 | `lcd-colors` | on, off | The colors of the Game Boy Color's screen |
 | `all-sprites` | on, off | All at once, no flicker |
 | `volume`, `music`, `effects` | 0 to 10 | |
+| `tone` | plain, soft, softer | Less of the harsh highs: soft from 6 kHz up, softer from 3 kHz |
+| `bass`, `treble` | -5 to 5 | 2 dB a step |
 | `rapid-fire` | on, off | |
 | `endless-lives`, `endless-armor`, `endless-bombs` | on, off | |
 | `start-lives` | 3 to 5 | Ships in reserve with `--level` or "Choose a level" |
 | `rewind`, `fast-forward` | on, off | Their buttons |
 | `rumble` | on, off | |
 | `pause-away` | on, off | Pause when you switch away |
-| `fix-six-items`, `fix-ship-hits`, `fix-bomb` | on, off | Fixes of the original's bugs |
+| `fix-six-items`, `fix-ship-hits`, `fix-bomb`, `fix-menu-flash` | on, off | Fixes of the original's bugs |
 | `slot` | 1 to 4 | The place for quick save and load |
 | `touch-off` | on, off | On: never show the touch buttons |
 | `touch-size` | normal, small, large | |

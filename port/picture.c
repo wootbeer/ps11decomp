@@ -10,6 +10,7 @@ enum { FIELD_W = 120, BAR_W = SCREEN_W - FIELD_W, TALL_BAR = 44, MOST_H = SCREEN
 static SDL_Texture *turned;     /* the screen before it is turned */
 static int turned_w, turned_h;
 static SDL_Texture *game;       /* WIDE_W x MOST_H, of which the first picture_w x picture_h are used */
+static SDL_Texture *rounded;    /* the same with rounded pixels, 4 times as large */
 static SDL_Texture *big;        /* the same, each pixel a whole number of times as large: for scales that aren't */
 static SDL_Texture *mask;       /* the lines of a filter, over the picture's place on the screen */
 static int big_scale, mask_filter, mask_w, mask_h;
@@ -35,9 +36,10 @@ void LoseTextures(void) { lost = true; }
 
 static void MakeTexturesAgain(void)
 {
-    SDL_Texture **const all[] = {&turned, &game, &big, &mask};
+    SDL_Texture **const all[] = {&turned, &game, &rounded, &big, &mask};
     lost = false;
-    for (int i = 0; i < 4; i++) {
+    LoseSmooth();
+    for (int i = 0; i < 5; i++) {
         if (*all[i]) SDL_DestroyTexture(*all[i]);
         *all[i] = NULL;
     }
@@ -69,6 +71,14 @@ void StartScreen(void)
 
 void ShowScreen(void)
 {
+    if (test.screens && test.frame >= test.frames - 200) { /* they are large */
+        static int number;
+        char name[512];
+        SDL_Surface *s = SDL_RenderReadPixels(renderer, NULL);
+        SDL_snprintf(name, sizeof name, "%s%05d.bmp", test.screens, number++);
+        if (s) SDL_SaveBMP(s, name);
+        SDL_DestroySurface(s);
+    }
     if (SDL_GetRenderTarget(renderer)) {
         SDL_SetRenderTarget(renderer, NULL);
         SDL_FRect at = {(turned_h - turned_w) / 2.0f, (turned_w - turned_h) / 2.0f, turned_w, turned_h};
@@ -188,7 +198,8 @@ static void MakeTall(void)
 void MakePicture(void)
 {
     /* only while they are the same frame's: menus and loaded games have no list */
-    if (moreSprites.on && !memcmp(shown.oam, mem.oam, sizeof mem.oam))
+    bool listed = moreSprites.on && !memcmp(shown.oam, mem.oam, sizeof mem.oam);
+    if (listed)
         HwSprites(shown.sprites, shown.count);
     else
         HwSprites(NULL, 0);
@@ -210,6 +221,19 @@ void MakePicture(void)
     for (int y = 0; y < picture_h; y++)
         for (int x = 0; x < picture_w; x++) rgb[y][x] = colors[picture[y][x] & 0x7fff];
     SDL_UpdateTexture(game, NULL, rgb, sizeof rgb[0]);
+    MakeSmooth(renderer, settings.motion && listed ? &shown : NULL, colors, side, settings.filter == FILTER_ROUNDED);
+}
+
+/* Only when it is shown: the menu may have changed the filter since. */
+static SDL_Texture *Rounded(void)
+{
+    enum { TIMES = 4 };
+    static Uint32 large[MOST_H * WIDE_W * TIMES * TIMES];
+    if (!rounded) rounded = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, WIDE_W * TIMES, MOST_H * TIMES);
+    if (!rounded) return NULL;
+    RoundPixels(rgb[0], picture_w, picture_h, WIDE_W, large);
+    SDL_UpdateTexture(rounded, &(SDL_Rect){0, 0, picture_w * TIMES, picture_h * TIMES}, large, picture_w * TIMES * sizeof(Uint32));
+    return rounded;
 }
 
 bool SavePicture(const char *path)
@@ -270,17 +294,26 @@ static void MakeMask(int w, int h)
     if (mask) SDL_SetTextureBlendMode(mask, SDL_BLENDMODE_MOD);
 }
 
-void DrawPicture(void)
+/* With smooth pixels or without, then what moves between them. */
+static void DrawAt(SDL_Texture *from, float times, SDL_FRect at, float scale, float part, SDL_ScaleMode mode)
+{
+    SDL_FRect used = {0, 0, picture_w * times, picture_h * times};
+    SDL_SetTextureScaleMode(from, mode);
+    SDL_RenderTexture(renderer, from, &used, &at);
+    DrawSmooth(renderer, at.x, at.y, scale, part, mode);
+}
+
+void DrawPicture(float part)
 {
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
     SDL_FRect at = PictureRect();
     float scale = at.h / picture_h;
-    bool whole = scale == SDL_floorf(scale);
-    SDL_Texture *from = game;
-    SDL_FRect used = {0, 0, picture_w, picture_h};
-    SDL_SetTextureScaleMode(game, settings.filter == FILTER_SMOOTH ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST);
-    if (!whole && settings.filter != FILTER_SMOOTH) {
+    bool whole = scale == SDL_floorf(scale), soft = settings.filter == FILTER_SMOOTH || settings.filter == FILTER_ROUNDED;
+    SDL_Texture *round = settings.filter == FILTER_ROUNDED ? Rounded() : NULL;
+    if (whole || soft) {
+        DrawAt(round ? round : game, round ? 4 : 1, at, scale, part, soft ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST);
+    } else {
         /* larger than needed with sharp pixels, then down: they stay even in size */
         int want = (int)SDL_ceilf(scale);
         if (!big || big_scale != want) {
@@ -288,18 +321,18 @@ void DrawPicture(void)
             big = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_TARGET, WIDE_W * want, MOST_H * want);
             big_scale = want;
         }
+        SDL_FRect larger = {0, 0, picture_w * want, picture_h * want};
         if (big) {
             SDL_Texture *before = SDL_GetRenderTarget(renderer);
             SDL_SetRenderTarget(renderer, big);
-            SDL_RenderTexture(renderer, game, NULL, NULL);
+            DrawAt(game, 1, larger, want, part, SDL_SCALEMODE_NEAREST);
             SDL_SetRenderTarget(renderer, before);
             SDL_SetTextureScaleMode(big, SDL_SCALEMODE_LINEAR);
-            from = big;
-            used.w *= want;
-            used.h *= want;
+            SDL_RenderTexture(renderer, big, &larger, &at);
+        } else {
+            DrawAt(game, 1, at, scale, part, SDL_SCALEMODE_NEAREST);
         }
     }
-    SDL_RenderTexture(renderer, from, &used, &at);
     if ((settings.filter == FILTER_GRID || settings.filter == FILTER_SCANLINES) && scale >= 2) {
         MakeMask((int)at.w, (int)at.h);
         if (mask) SDL_RenderTexture(renderer, mask, NULL, &at);

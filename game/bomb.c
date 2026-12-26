@@ -1,3 +1,4 @@
+#include "level.h"
 #include "objects.h"
 
 /* The blast is drawn on the window's map a bit each frame while the bomb falls, from a big
@@ -41,7 +42,7 @@ void UpdateBomb(void)
         PlaySfx(SFX_BOMB_GOES_OFF);
         return;
     }
-    QueueSprite(wBombY + (wBombTimer >> 1), wBombX, SPRITE_BOMB + (wBombTimer >> 4), 0);
+    QueueSpriteOf(SPRITE_OF_BOMB, (Big){wBombY + (wBombTimer >> 1), 0}, (Big){wBombX, 0}, SPRITE_BOMB + (wBombTimer >> 4), 0);
 
     if (wBombTimer & 1) return;
     wBombGfxSrc += 0x10;

@@ -107,6 +107,10 @@ void ReadOptions(int argc, char **argv, bool with_settings)
             test.keys = v;
         } else if ((v = Value("--test-pictures", argc, argv, &i))) {
             test.pictures = v;
+        } else if ((v = Value("--test-screens", argc, argv, &i))) { /* as shown, each one */
+            test.screens = v;
+        } else if ((v = Value("--test-refresh", argc, argv, &i))) {
+            test.refresh = SDL_atoi(v);
         } else if ((v = Value("--test-sound", argc, argv, &i))) {
             test.sound = v;
         } else if ((v = Value("--set", argc, argv, &i))) {

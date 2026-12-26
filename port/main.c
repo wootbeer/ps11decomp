@@ -82,8 +82,10 @@ void ApplySettings(void)
         was_h = shape_h;
         SDL_SetWindowSize(window, (int)(got * shape_w + 0.5f), (int)(got * shape_h + 0.5f));
     }
-    moreSprites.on = settings.all_sprites || settings.wide; /* the 40 don't have those at the sides */
-    fixes = (struct Fixes){.items = settings.fix_items, .shipHits = settings.fix_ship_hits, .bomb = settings.fix_bomb};
+    hwSides = (struct Sides){.style = settings.sides, .dim = settings.sides_dim};
+    moreSprites.on = settings.all_sprites || settings.wide || settings.motion; /* the 40 don't have those at the sides */
+    fixes = (struct Fixes){.items = settings.fix_items, .shipHits = settings.fix_ship_hits, .bomb = settings.fix_bomb,
+                           .menuFlash = settings.fix_flash};
 }
 
 /* ---- Buttons ---- */
@@ -156,31 +158,42 @@ void RestartGame(void) { longjmp(start, START_OVER); }
 
 /* ---- Frames ---- */
 
-static void ShowPicture(void)
+static void ShowNow(float part)
 {
     StartScreen();
-    MakePicture();
-    if (test.pictures && test.frame % 60 == 0) {
-        char name[512];
-        SDL_snprintf(name, sizeof name, "%s%05ld.bmp", test.pictures, test.frame);
-        SavePicture(name);
-    }
-    DrawPicture();
+    DrawPicture(part);
     DrawTouch(renderer);
     if (!test.frames) DrawNote(renderer, !HwInLevel());
+    DrawFps(renderer);
     ShowScreen();
+}
+
+static void SaveTestPicture(void)
+{
+    char name[512];
+    if (!test.pictures || test.frame % 60) return;
+    SDL_snprintf(name, sizeof name, "%s%05ld.bmp", test.pictures, test.frame);
+    SavePicture(name);
+}
+
+static void ShowPicture(void)
+{
+    MakePicture();
+    SaveTestPicture();
+    ShowNow(1);
 }
 
 /* A little more or less than a frame's samples, so that what waits to be played stays the same
  * however fast the screen is. */
 static void PlayFrame(bool heard)
 {
-    enum { MOST = 1024, FRAME = 4 * 2, WANTED = SOUND_RATE / 20 };
-    static float samples[MOST * 2];
-    static double part;
+    enum { FRAME = 4 * 2, WANTED = SOUND_RATE / 20 };
+    static float samples[TONE_MOST * TONE_TIMES * 2], toned[TONE_MOST * 2];
+    static double part, usual = WANTED;
     int waiting = audio ? SDL_GetAudioStreamQueued(audio) / FRAME : WANTED;
     double wanted = SOUND_RATE / FRAMES_A_SECOND;
-    wanted *= 1 + SDL_clamp((WANTED - waiting) / (double)WANTED, -1, 1) * 0.005;
+    usual += (waiting - usual) * 0.03; /* the device takes a lot at a time: following each would make the pitch waver */
+    wanted *= 1 + SDL_clamp((WANTED - usual) / WANTED, -1, 1) * 0.005;
     part += wanted;
     int count = (int)part;
     part -= count;
@@ -188,9 +201,14 @@ static void PlayFrame(bool heard)
         int v = wChannelsFree >> ch & 1 ? settings.music : settings.effects;
         hwVolumes[ch] = v * v / 100.0f;
     }
-    HwSound(samples, count);
-    if (test_sound) SDL_WriteIO(test_sound, samples, count * FRAME);
-    if (audio && heard && waiting < WANTED * 4) SDL_PutAudioStreamData(audio, samples, count * FRAME);
+    if (test_sound) { /* the chip's own, which must be the same after loading a game */
+        HwSound(samples, count);
+        SDL_WriteIO(test_sound, samples, count * FRAME);
+        return;
+    }
+    HwSound(samples, count * TONE_TIMES);
+    Tone(samples, toned, count, SOUND_RATE);
+    if (audio && heard && waiting < WANTED * 4) SDL_PutAudioStreamData(audio, toned, count * FRAME);
 }
 
 /* In the menu, where the game is silent. */
@@ -201,6 +219,7 @@ void TryVolume(float of)
     if (!audio) return;
     for (int i = 0; i < COUNT; i++) /* a square wave, as the Game Boy's, that fades out */
         tone[i * 2] = tone[i * 2 + 1] = (i * 2 * PITCH / SOUND_RATE % 2 ? 0.12f : -0.12f) * of * (COUNT - i) / COUNT;
+    Equalize(tone, COUNT, SOUND_RATE);
     SDL_ClearAudioStream(audio);
     SDL_PutAudioStreamData(audio, tone, sizeof tone);
     SDL_ResumeAudioStreamDevice(audio);
@@ -216,27 +235,97 @@ static Uint64 FrameTime(float hz, bool *each)
     return (Uint64)(1000000000 / (fits ? hz / times : FRAMES_A_SECOND));
 }
 
-static void WaitForNextFrame(void)
+static Uint64 next; /* when the next frame of the game is due */
+
+/* Waits for the screen, or not; a slower one would hold the game back. */
+static bool SetVSync(float hz)
 {
-    static Uint64 next;
-    const SDL_DisplayMode *mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
-    bool each;
-    const Uint64 frame = FrameTime(mode ? mode->refresh_rate : 0, &each);
     static int vsync = -1;
-    int want = mode && mode->refresh_rate > 59; /* a slower screen would hold the game back */
+    int want = hz > 59 && !test.refresh, on = 0;
     if (want != vsync) {
         if (!SDL_SetRenderVSync(renderer, want)) SDL_SetRenderVSync(renderer, 0);
         vsync = want;
     }
-    Uint64 now = SDL_GetTicksNS();
-    int on = 0;
     SDL_GetRenderVSync(renderer, &on);
+    return on;
+}
+
+static float ScreenHz(void)
+{
+    if (test.refresh) return test.refresh;
+    const SDL_DisplayMode *mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
+    return mode ? mode->refresh_rate : 0;
+}
+
+static void WaitForNextFrame(void)
+{
+    bool each;
+    const float hz = ScreenHz();
+    const Uint64 frame = FrameTime(hz, &each);
+    bool on = SetVSync(hz);
+    Uint64 now = SDL_GetTicksNS();
     if (on && each) next = SDL_max(next + frame / 2, now); /* only holds back a screen that doesn't wait: hidden windows */
     else {
         next += frame;
         if (now > next + frame * 4 || next > now + frame * 2) next = now;
     }
     if (next > now) SDL_DelayPrecise(next - now);
+}
+
+/* Smooth motion: a picture for each time the screen shows one while the frame lasts, each of what is in its place at
+ * that moment; then on to the next frame. */
+static void ShowFrameSmoothly(void)
+{
+    bool each;
+    const float hz = ScreenHz() > 1 ? ScreenHz() : 60;
+    const Uint64 frame = FrameTime(hz, &each), turn = (Uint64)(1000000000 / hz);
+    const int times = (int)((frame + turn / 2) / turn);
+    const bool fits = times && SDL_fabs((double)frame / turn - times) < 0.01;
+    if (test.frames) {
+        for (int i = 1; i <= SDL_max(times, 1); i++) ShowNow((float)i / SDL_max(times, 1));
+        return;
+    }
+    const bool on = SetVSync(hz);
+    Uint64 now = SDL_GetTicksNS();
+    static Uint64 last; /* when the screen took the latest picture */
+    if (on && fits) { /* the screen's pace is the game's */
+        const Uint64 start = now;
+        for (int i = 1; i <= times; i++) {
+            /* too slow for all of them: the game's speed comes first */
+            if (i > 1 && SDL_GetTicksNS() - start > (i - 1) * turn + turn * 3 / 4) break;
+            ShowNow((float)i / times);
+        }
+        last = SDL_GetTicksNS();
+        next = SDL_max(next + frame / 2, last); /* as WaitForNextFrame */
+        if (next > last) SDL_DelayPrecise(next - last);
+        return;
+    }
+    if (now > next + frame * 4 || next > now + frame * 2) next = now;
+    const Uint64 start = next, end = start + frame;
+    if (!on) { /* our own clock, which goes on from frame to frame */
+        static Uint64 due;
+        if (due < start || due > end + turn) due = start;
+        for (; due < end; due += turn) {
+            now = SDL_GetTicksNS();
+            if (now > due + turn) continue; /* too slow for all of them */
+            if (due > now) SDL_DelayPrecise(due - now);
+            ShowNow((float)(due - start) / frame);
+        }
+    }
+    for (int i = 0; on && i < 16; i++) {
+        now = SDL_GetTicksNS();
+        Uint64 at = now;
+        if (last && now - last < turn * 4) /* the next time the screen takes one */
+            for (at = last + turn; at < now; at += turn) {}
+        if (at > end && !(i == 0 && now - last > frame * 3)) break; /* the next frame's */
+        ShowNow(at <= start ? 0 : SDL_min(1, (float)(at - start) / frame));
+        last = SDL_GetTicksNS();
+    }
+    next = end;
+    now = SDL_GetTicksNS();
+    /* with the screen's pace the next frame is made at once, but never more than one ahead */
+    const Uint64 until = on ? start : end;
+    if (until > now) SDL_DelayPrecise(until - now);
 }
 
 /* Goes back as long as the button is held, then plays on from there. */
@@ -314,7 +403,7 @@ static void PauseWhileAway(void)
         SDL_Event e;
         if (SDL_WaitEventTimeout(&e, 100)) HandleEvent(&e);
         StartScreen();
-        DrawPicture();
+        DrawPicture(1);
         ShowScreen();
     }
     if (audio) SDL_ResumeAudioStreamDevice(audio);
@@ -367,17 +456,21 @@ void WaitFrame(void)
         test.state = 0;
         TestState();
     }
-    bool shown = !(settings.fast_forward && actions & ACTION_FAST) || ++skipped >= FAST;
+    bool smooth = false, shown = !(settings.fast_forward && actions & ACTION_FAST) || ++skipped >= FAST;
     PlayFrame(shown);
     if (shown) {
         skipped = 0;
-        ShowPicture();
+        MakePicture();
+        SaveTestPicture();
+        smooth = SmoothReady() && !(settings.fast_forward && actions & ACTION_FAST);
+        if (smooth) ShowFrameSmoothly();
+        else ShowNow(1);
     } else {
         MakePicture(); /* the line effects are part of the game */
     }
     if (test.frames) {
         if (++test.frame == test.frames) Quit(0);
-    } else if (shown) {
+    } else if (shown && !smooth) {
         WaitForNextFrame();
     }
     SDL_Event e;

@@ -108,6 +108,14 @@ void StateFrame(bool playing)
     have = true;
 }
 
+void PictureAgain(void)
+{
+    static u8 now[MOST];
+    Take(now);
+    MakePicture(); /* the line effects change some of it */
+    PutBack(now);
+}
+
 void StateRestore(void) { PutBack(latest.data); }
 
 bool StateInLevel(void) { return have && playing_now; }
