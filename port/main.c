@@ -113,8 +113,7 @@ static void HandleEvent(const SDL_Event *e)
         if (e->key.scancode == SDL_SCANCODE_F11 || (e->key.scancode == SDL_SCANCODE_RETURN && e->key.mod & SDL_KMOD_ALT)) {
             settings.full_screen = !settings.full_screen;
             ApplySettings();
-            if (settings.full_screen) SDL_HideCursor();
-            else SDL_ShowCursor();
+            ShowPointer(window, true);
         }
         break;
     case SDL_EVENT_GAMEPAD_REMOVED: /* its batteries are empty, say */
@@ -351,7 +350,8 @@ static void Menu(void)
     if (audio) SDL_PauseAudioStreamDevice(audio);
     int what = RunMenu(window, renderer, &start_level);
     want_menu = false; /* it was open already */
-    if (settings.full_screen) SDL_HideCursor();
+    ForgetMouse();
+    ShowPointer(window, true);
     if (audio) SDL_ResumeAudioStreamDevice(audio);
     switch (what) {
     case MENU_QUIT: Quit(0); break;
@@ -645,7 +645,7 @@ int main(int argc, char **argv)
                                      SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | (settings.full_screen ? SDL_WINDOW_FULLSCREEN : 0),
                                      &window, &renderer)) Fail("the window");
     SDL_SetWindowMinimumSize(window, SCREEN_H, SCREEN_H);
-    if (settings.full_screen) SDL_HideCursor();
+    ShowPointer(window, true);
     if (!OpenPicture(window, renderer)) Fail("the picture");
     if (same_size) PictureShape(&was_w, &was_h);
     SDL_AddEventWatch(Watch, NULL);

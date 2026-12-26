@@ -215,6 +215,7 @@ static void Play(void)
     OnOff("Endless bombs", &settings.endless_bombs);
     OnOff("Rewind button", &settings.rewind);
     OnOff("Fast forward button", &settings.fast_forward);
+    OnOff("Mouse steers the ship", &settings.mouse);
     OnOff("Rumble", &settings.rumble);
     OnOff("Pause when you switch away", &settings.pause_away);
     if (Row("Fixes of the original's bugs", NULL)) Go(Fixes);
@@ -236,7 +237,7 @@ static void Fixes(void)
     OnOff("The title menu's flash", &settings.fix_flash);
     if (Row("Back", NULL) || back) {
         Go(Play);
-        selected = 8;
+        selected = 9;
     }
     if (drawing && selected < (int)SDL_arraysize(notes)) {
         Letters(2 * LETTER, RowY(rows + 1), notes[selected], 0x6a7690);
@@ -393,7 +394,25 @@ static void Move(int by)
     message = NULL;
 }
 
-/* x, y: 0 to 1 */
+/* x, y: 0 to 1; -1 if there is none */
+static int RowAt(float x, float y)
+{
+    ScreenPoint(&x, &y);
+    x *= screen_w;
+    y *= screen_h;
+    int row = (int)SDL_floorf(((y - top) / scale - 3 * LETTER + 2) / ROW);
+    if (x < left || x > left + WIDTH * LETTER * scale) return -1;
+    return row < 0 || row >= rows || (page == Saves && row == rows - 2) ? -1 : row;
+}
+
+static void Hover(float x, float y)
+{
+    int row = RowAt(x, y);
+    if (row < 0 || row == selected || waiting_for >= 0) return;
+    selected = row;
+    message = NULL;
+}
+
 static void Pointer(float x, float y)
 {
     if (!pointer_down) return; /* it opened the menu, and is only now lifted */
@@ -403,12 +422,8 @@ static void Pointer(float x, float y)
         message = NULL;
         return;
     }
-    ScreenPoint(&x, &y);
-    x *= screen_w;
-    y *= screen_h;
-    int row = (int)SDL_floorf(((y - top) / scale - 3 * LETTER + 2) / ROW);
-    if (x < left || x > left + WIDTH * LETTER * scale) return;
-    if (row < 0 || row >= rows || (page == Saves && row == rows - 2)) return;
+    int row = RowAt(x, y);
+    if (row < 0) return;
     selected = row;
     pressed = true;
 }
@@ -547,7 +562,7 @@ int RunMenu(SDL_Window *window, SDL_Renderer *r, int *level)
     held_key = 0;
     ReadAxes();
     ReadSlots();
-    SDL_ShowCursor();
+    ShowPointer(window, false);
     ReleaseTouch();
     while (!done) {
         Draw();
@@ -563,11 +578,21 @@ int RunMenu(SDL_Window *window, SDL_Renderer *r, int *level)
                 held_key = 0;
                 InputEvent(&e);
                 break;
+            case SDL_EVENT_MOUSE_WHEEL:
+                if (e.wheel.y && waiting_for < 0) Move(e.wheel.y > 0 ? -1 : 1);
+                break;
+            case SDL_EVENT_MOUSE_MOTION: {
+                int w, h;
+                SDL_GetWindowSize(window, &w, &h);
+                Hover(e.motion.x / w, e.motion.y / h);
+                break;
+            }
             case SDL_EVENT_MOUSE_BUTTON_DOWN: case SDL_EVENT_FINGER_DOWN: pointer_down = true; break;
             case SDL_EVENT_MOUSE_BUTTON_UP: {
                 int w, h;
                 SDL_GetWindowSize(window, &w, &h);
-                Pointer(e.button.x / w, e.button.y / h);
+                if (e.button.button == SDL_BUTTON_LEFT || waiting_for >= 0) Pointer(e.button.x / w, e.button.y / h);
+                else if (pointer_down) back = e.button.button == SDL_BUTTON_RIGHT;
                 break;
             }
             case SDL_EVENT_FINGER_UP:

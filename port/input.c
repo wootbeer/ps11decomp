@@ -42,6 +42,7 @@ const char *PadButtonName(int button)
 void InputEvent(const SDL_Event *e)
 {
     TouchEvent(e);
+    MouseEvent(e);
     if (e->type == SDL_EVENT_GAMEPAD_ADDED) SDL_OpenGamepad(e->gdevice.which);
     if (e->type == SDL_EVENT_GAMEPAD_REMOVED) SDL_CloseGamepad(SDL_GetGamepadFromID(e->gdevice.which));
 }
@@ -119,8 +120,9 @@ unsigned ActionsDown(bool level)
 {
     unsigned keyboard = KeyboardActions(), pad = ChoosingKeys(PadActions(), level), touch = TouchActions();
     if (pad) pad_in_use = true;
-    else if (keyboard || touch) pad_in_use = false;
-    return keyboard | pad | touch;
+    unsigned mouse = MouseActions(level, keyboard | pad | touch);
+    if (!pad && (keyboard || touch || mouse)) pad_in_use = false;
+    return keyboard | pad | touch | mouse;
 }
 
 /* The phone's own. Elsewhere this could be a wheel or a joystick that nobody uses. */

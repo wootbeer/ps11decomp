@@ -30,7 +30,7 @@ extern struct Settings {
     int pause_away, hints, window_w, window_h;
     int rapid_fire, endless_lives, endless_armor, endless_bombs;
     int fix_items, fix_ship_hits, fix_bomb, fix_flash;
-    int rewind, fast_forward;
+    int rewind, fast_forward, mouse;
     int start_lives, slot, best_score;
 } settings;
 void LoadSettings(void);
@@ -79,6 +79,12 @@ void ReleaseTouch(void);
 bool TouchShown(void);
 float TouchHeight(void);                /* how much of an upright screen the buttons are on */
 
+/* ---- mouse.c ---- */
+void MouseEvent(const SDL_Event *e);
+unsigned MouseActions(bool level, unsigned others);
+void ForgetMouse(void);
+void ShowPointer(SDL_Window *window, bool playing);
+
 /* ---- tone.c ---- */
 enum { TONE_TIMES = 4, TONE_MOST = 1024 };
 void Tone(const float *in, float *out, int count, int rate); /* in: TONE_TIMES as many */
@@ -90,6 +96,7 @@ void StartScreen(void);
 void LoseTextures(void);                /* the graphics card forgot them: made again for the next frame */
 void ShowScreen(void);
 void ScreenPoint(float *x, float *y);   /* from the window to the turned screen, both 0 to 1 */
+void FieldPoint(float *x, float *y);    /* from the window, 0 to 1, to the game's own pixels in the field */
 void PictureShape(int *w, int *h);      /* of the window that shows it best */
 bool OpenPicture(SDL_Window *window, SDL_Renderer *renderer);
 void TakeSprites(void);                 /* with each copy to mem.oam */

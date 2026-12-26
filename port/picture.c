@@ -135,6 +135,7 @@ static bool Upright(void)
 }
 
 static u16 picture[MOST_H][WIDE_W];
+static int side_shown;
 
 /* The screens that aren't a level's: where the background is the same at both ends of most lines (the title, the
  * first logo) it goes on at the sides, else they are black. */
@@ -205,6 +206,7 @@ void MakePicture(void)
         HwSprites(NULL, 0);
     bool tall = settings.tall && Upright();
     int side = tall ? 0 : Side();
+    side_shown = side;
     picture_w = HwDrawWide(picture, side);
     picture_h = SCREEN_H;
     if (tall && HwInLevel()) MakeTall();
@@ -246,10 +248,8 @@ bool SavePicture(const char *path)
 
 /* In the middle; near the top on an upright screen, which has the touch buttons below. A tall picture leaves
  * them their place. */
-static SDL_FRect PictureRect(void)
+static SDL_FRect RectOn(int w, int h)
 {
-    int w, h;
-    SDL_GetCurrentRenderOutputSize(renderer, &w, &h);
     int top = 0, free_h = h;
     if (settings.tall && h > w && TouchShown()) {
         SDL_Rect safe; /* not under a phone's camera */
@@ -264,6 +264,28 @@ static SDL_FRect PictureRect(void)
     if (free_h < h) r.y = top + SDL_floorf((free_h - r.h) / 2);
     else if (!settings.tall && h > w * 1.3f) r.y = SDL_floorf(h * 0.08f);
     return r;
+}
+
+static SDL_FRect PictureRect(void)
+{
+    int w, h;
+    SDL_GetCurrentRenderOutputSize(renderer, &w, &h);
+    return RectOn(w, h);
+}
+
+void FieldPoint(float *x, float *y)
+{
+    int w, h;
+    ScreenPoint(x, y);
+    SDL_GetCurrentRenderOutputSize(renderer, &w, &h);
+    if (settings.turn) { /* what PictureRect measures is the turned screen */
+        int was = w;
+        w = h;
+        h = was;
+    }
+    SDL_FRect at = RectOn(w, h);
+    *x = (*x * w - at.x) * picture_w / at.w - side_shown;
+    *y = (*y * h - at.y) * picture_h / at.h;
 }
 
 /* Darker lines between the pixels: under each row for scanlines, around each pixel for the grid. */
