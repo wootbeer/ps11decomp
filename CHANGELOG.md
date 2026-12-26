@@ -13,4 +13,5 @@ The first release.
 - Clean sound, with a softer tone, bass and treble if you like
 - Fixes of the original's bugs, each with a switch
 - Portable: settings, saved games and the ROM stay in the program's folder
+- A log to send if something goes wrong: on Android, hold the app's icon and choose "Share a log"
 - Command line options for the settings, a level or a saved game to start with

@@ -86,6 +86,14 @@ In the menu, which stops the game. Without them the game plays exactly as the or
   the title menu's flash, and what hits the ship (harder: the original counts one hit a frame of each kind)
 - **Best score**, kept from levels played without the endless options
 
+## If Something Goes Wrong
+On Android, hold the app's icon and choose **Share a log**, then the app to send it with. The page that asks for the ROM has a
+button for it too. On Windows and Linux, send `log.txt` from the game's folder, and `log-before.txt` if it crashed: that is
+the start before. [Where they are](COMMAND_LINE.md#where-things-are-kept).
+
+The log says which device or system it is, the settings, and what the game did. On Android it also has how the app ended
+before, and the system's messages about this app alone. It is only text, has no ROM or saved games in it, and goes nowhere unless you send it.
+
 ## Building
 See [BUILDING.md](BUILDING.md).
 

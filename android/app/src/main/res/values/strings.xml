@@ -3,4 +3,6 @@
     <string name="app_name">Project S-11</string>
     <string name="pick_short">Game file</string>
     <string name="pick_long">Change the game file</string>
+    <string name="log_short">Share a log</string>
+    <string name="log_long">Share a log of a problem</string>
 </resources>

@@ -43,7 +43,12 @@ void InputEvent(const SDL_Event *e)
 {
     TouchEvent(e);
     MouseEvent(e);
-    if (e->type == SDL_EVENT_GAMEPAD_ADDED) SDL_OpenGamepad(e->gdevice.which);
+    if (e->type == SDL_EVENT_GAMEPAD_ADDED) {
+        SDL_Gamepad *pad = SDL_OpenGamepad(e->gdevice.which);
+        const char *name = pad ? SDL_GetGamepadName(pad) : SDL_GetError();
+        SDL_Log("Gamepad: %s", name ? name : "without a name");
+    }
+    if (e->type == SDL_EVENT_GAMEPAD_REMOVED) SDL_Log("A gamepad went away");
     if (e->type == SDL_EVENT_GAMEPAD_REMOVED) SDL_CloseGamepad(SDL_GetGamepadFromID(e->gdevice.which));
 }
 

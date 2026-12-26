@@ -69,7 +69,7 @@ isn't understood, the game says so and starts anyway.
 What each button does is changed in the menu, under Buttons.
 
 ## Where Things Are Kept
-In the program's own folder, as long as `portable.txt` is there: `settings.txt`, the saved games, and the ROM in `gamefiles`. The
+In the program's own folder, as long as `portable.txt` is there: `settings.txt`, the saved games, the logs, and the ROM in `gamefiles`. The
 program makes `portable.txt` at the first start.
 
 They are in your user folder instead (`%APPDATA%\wootbeer\Project S-11` on Windows, `~/.local/share/wootbeer/Project S-11` on Linux) if
