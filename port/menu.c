@@ -216,6 +216,7 @@ static void Play(void)
     OnOff("Rewind button", &settings.rewind);
     OnOff("Fast forward button", &settings.fast_forward);
     OnOff("Mouse steers the ship", &settings.mouse);
+    if (settings.mouse) OnOff("  Faster than the original", &settings.mouse_fast);
     OnOff("Rumble", &settings.rumble);
     OnOff("Pause when you switch away", &settings.pause_away);
     if (Row("Fixes of the original's bugs", NULL)) Go(Fixes);
@@ -237,7 +238,7 @@ static void Fixes(void)
     OnOff("The title menu's flash", &settings.fix_flash);
     if (Row("Back", NULL) || back) {
         Go(Play);
-        selected = 9;
+        selected = settings.mouse ? 10 : 9;
     }
     if (drawing && selected < (int)SDL_arraysize(notes)) {
         Letters(2 * LETTER, RowY(rows + 1), notes[selected], 0x6a7690);

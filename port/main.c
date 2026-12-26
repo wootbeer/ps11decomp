@@ -509,6 +509,7 @@ void LevelFrame(bool playing)
         flash = 0xff;
         return;
     }
+    if (!test.frames) MouseFlies();
     if (settings.rumble) {
         if (wArmor < armor) Rumble(wArmor ? 0.5f : 1, wArmor ? 120 : 500);
         if (wBombFlash > flash) Rumble(0.8f, 400);

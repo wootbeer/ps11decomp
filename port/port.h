@@ -30,7 +30,7 @@ extern struct Settings {
     int pause_away, hints, window_w, window_h;
     int rapid_fire, endless_lives, endless_armor, endless_bombs;
     int fix_items, fix_ship_hits, fix_bomb, fix_flash;
-    int rewind, fast_forward, mouse;
+    int rewind, fast_forward, mouse, mouse_fast;
     int start_lives, slot, best_score;
 } settings;
 void LoadSettings(void);
@@ -82,6 +82,7 @@ float TouchHeight(void);                /* how much of an upright screen the but
 /* ---- mouse.c ---- */
 void MouseEvent(const SDL_Event *e);
 unsigned MouseActions(bool level, unsigned others);
+void MouseFlies(void);                  /* before each frame of a level */
 void ForgetMouse(void);
 void ShowPointer(SDL_Window *window, bool playing);
 

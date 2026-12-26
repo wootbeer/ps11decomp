@@ -57,7 +57,7 @@ Outside the levels the gamepad's A and B change places, so that A (south) choose
 
 With **Mouse steers the ship** on (in the menu under Gameplay), the ship flies to the pointer at its usual speed; the left
 button fires, the right one drops a bomb, the middle one opens the menu. In the game's own menus the wheel moves, left
-chooses and right goes back. The port's menu always takes the mouse.
+chooses and right goes back. **Faster than the original** has the ship keep up with the pointer; that is easier. The port's menu always takes the mouse.
 
 The keyboard's and gamepad's buttons can be changed in the menu. F11 or Alt+Enter: full screen. On a touch screen, a stick appears under your
 left thumb, the buttons on the right and the menu at the edge; **Touch buttons** in the menu changes their size, look, side and height,
