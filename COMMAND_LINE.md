@@ -49,6 +49,7 @@ isn't understood, the game says so and starts anyway.
 | `volume`, `music`, `effects` | 0 to 10 | |
 | `tone` | plain, soft, softer | Less of the harsh highs: soft from 6 kHz up, softer from 3 kHz |
 | `bass`, `treble` | -5 to 5 | 2 dB a step |
+| `mouse` | on, off | The ship flies to the pointer; left fires, right drops a bomb, middle opens the menu |
 | `rapid-fire` | on, off | |
 | `endless-lives`, `endless-armor`, `endless-bombs` | on, off | |
 | `start-lives` | 3 to 5 | Ships in reserve with `--level` or "Choose a level" |

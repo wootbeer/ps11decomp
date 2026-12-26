@@ -22,7 +22,7 @@ static const struct { const char *name; int *value, least, most; const char *val
     {"endless armor", &settings.endless_armor, 0, 1, NULL}, {"endless bombs", &settings.endless_bombs, 0, 1, NULL},
     {"fix six items", &settings.fix_items, 0, 1, NULL}, {"fix ship hits", &settings.fix_ship_hits, 0, 1, NULL},
     {"fix bomb", &settings.fix_bomb, 0, 1, NULL}, {"fix menu flash", &settings.fix_flash, 0, 1, NULL}, {"rewind", &settings.rewind, 0, 1, NULL},
-    {"fast forward", &settings.fast_forward, 0, 1, NULL}, {"start lives", &settings.start_lives, 3, 5, NULL},
+    {"mouse", &settings.mouse, 0, 1, NULL}, {"fast forward", &settings.fast_forward, 0, 1, NULL}, {"start lives", &settings.start_lives, 3, 5, NULL},
     {"slot", &settings.slot, 1, SLOTS - 1, NULL}, {"window width", &settings.window_w, 0, 1 << 14, NULL},
     {"window height", &settings.window_h, 0, 1 << 14, NULL},
     /* the port's own, not for the command line */

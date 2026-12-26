@@ -55,7 +55,11 @@ The program asks for it at the first start: choose the file or its zip, or drop 
 
 Outside the levels the gamepad's A and B change places, so that A (south) chooses.
 
-All of these can be changed in the menu. F11 or Alt+Enter: full screen. On a touch screen, a stick appears under your
+With **Mouse steers the ship** on (in the menu under Gameplay), the ship flies to the pointer at its usual speed; the left
+button fires, the right one drops a bomb, the middle one opens the menu. In the game's own menus the wheel moves, left
+chooses and right goes back. The port's menu always takes the mouse.
+
+The keyboard's and gamepad's buttons can be changed in the menu. F11 or Alt+Enter: full screen. On a touch screen, a stick appears under your
 left thumb, the buttons on the right and the menu at the edge; **Touch buttons** in the menu changes their size, look, side and height,
 or turns them off.
 
@@ -76,7 +80,7 @@ In the menu, which stops the game. Without them the game plays exactly as the or
 - **Picture**: whole pixels or as large as it fits; LCD grid, scanlines or smooth; the colors of the Game Boy Color's
   own screen; rounded pixels; all sprites at once, without the flicker
 - **Sound**: volumes for music and effects, a softer tone, bass and treble
-- **Play**: rapid fire, endless ships, armor or bombs, rumble (gamepad, or the phone itself)
+- **Gameplay**: mouse control, rapid fire, endless ships, armor or bombs, rumble (gamepad, or the phone itself)
 - **A pause** when you go to another window or app, or the gamepad goes away. The one thing that is on by default
 - **Fixes of the original's bugs**, each with its own switch: the hang with six items, the bomb that spares some enemies,
   the title menu's flash, and what hits the ship (harder: the original counts one hit a frame of each kind)
