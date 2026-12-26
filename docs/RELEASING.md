@@ -23,8 +23,9 @@ It stops, and publishes nothing, if the tag isn't the version in `VERSION`, if `
 the signing key is missing.
 
 ## The Android signing key
-Android installs an update only if it is signed with the same key as the app that is there. Releases have one key, kept in
-the repository's secrets. Other builds are signed with a debug key, which differs from machine to machine.
+Android installs an update only if it is signed with the same key as the app that is there. There is one key, kept in
+the repository's secrets, for releases and for the builds under Actions, so each installs over the one before. Builds of
+forks and on your own machine are signed with a debug key, which differs from machine to machine.
 
 Make the key once, with Java's `keytool` (it comes with any JDK, and with Android Studio in
 `C:\Program Files\Android\Android Studio\jbr\bin`). It asks for a password: use a long one.
