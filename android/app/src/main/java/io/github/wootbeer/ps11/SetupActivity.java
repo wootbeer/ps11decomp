@@ -150,6 +150,9 @@ public class SetupActivity extends Activity {
         addButton(box, "Type a folder's path", new View.OnClickListener() {
             public void onClick(View v) { showTypedFolderDialog(); }
         });
+        addButton(box, "Share a log of a problem", new View.OnClickListener() {
+            public void onClick(View v) { startActivity(new Intent(SetupActivity.this, LogActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+        });
         if (haveRom())
             addButton(box, "Play", new View.OnClickListener() {
                 public void onClick(View v) { startGame(); }
@@ -376,6 +379,7 @@ public class SetupActivity extends Activity {
     }
 
     void finished(String error) {
+        LogActivity.noteSetup(this, error == null ? "The ROM was copied" : error);
         if (error == null)
             startGame();
         else

@@ -56,5 +56,20 @@
             android:configChanges="layoutDirection|locale|grammaticalGender|fontScale|fontWeightAdjustment|density|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation"
             android:preferMinimalPostProcessing="true"
             android:exported="false" />
+
+        <!-- the shortcut "Share a log"; apart from the game, which may hang -->
+        <activity
+            android:name=".LogActivity"
+            android:theme="@android:style/Theme.NoDisplay"
+            android:process=":log"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:exported="false" />
+        <provider
+            android:name=".LogProvider"
+            android:authorities="${applicationId}.log"
+            android:process=":log"
+            android:grantUriPermissions="true"
+            android:exported="false" />
     </application>
 </manifest>

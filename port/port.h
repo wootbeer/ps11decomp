@@ -39,6 +39,13 @@ enum { SET_DONE, SET_NO_SUCH, SET_BAD_VALUE };
 int SetSetting(const char *name, const char *value); /* as the player writes it; no value turns it on */
 void ListSettings(char *text, size_t size);
 
+void LogSettings(void);                 /* those that aren't as at first */
+
+/* ---- log.c: for when something is wrong ---- */
+void StartLog(void);
+void LogDevices(SDL_Window *window, SDL_Renderer *renderer, SDL_AudioStream *audio);
+void EndLog(void);
+
 /* ---- options.c: the command line ---- */
 enum { SAY_NOTHING, SAY_HELP, SAY_VERSION, SAY_SETTINGS };
 extern struct Options {

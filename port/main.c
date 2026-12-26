@@ -48,6 +48,7 @@ static void Quit(int code)
         KeepWindowSize();
         SaveSettings();
     }
+    EndLog();
     SDL_Quit();
     exit(code);
 }
@@ -127,9 +128,14 @@ static void HandleEvent(const SDL_Event *e)
 static bool SDLCALL Watch(void *data, SDL_Event *e)
 {
     (void)data;
-    if (e->type == SDL_EVENT_RENDER_DEVICE_RESET) LoseTextures();
+    if (e->type == SDL_EVENT_RENDER_DEVICE_RESET) {
+        SDL_Log("The graphics were lost");
+        LoseTextures();
+    }
+    if (e->type == SDL_EVENT_DID_ENTER_FOREGROUND) SDL_Log("Back to the front");
+    if (e->type == SDL_EVENT_LOW_MEMORY) SDL_Log("The system is short of memory");
     if (e->type == SDL_EVENT_WILL_ENTER_BACKGROUND) { /* Android may end the program without another word */
-        SaveSlot(LAST_SLOT);
+        SDL_Log("To the background%s", SaveSlot(LAST_SLOT) ? ", the game is saved" : "");
         SaveSettings();
     }
     if (e->type == SDL_EVENT_DID_ENTER_FOREGROUND && level_on && settings.pause_away) want_menu = true;
@@ -350,6 +356,7 @@ static void Menu(void)
     if (audio) SDL_PauseAudioStreamDevice(audio);
     int what = RunMenu(window, renderer, &start_level);
     want_menu = false; /* it was open already */
+    LogSettings();
     ForgetMouse();
     ShowPointer(window, true);
     if (audio) SDL_ResumeAudioStreamDevice(audio);
@@ -502,6 +509,10 @@ void WaitFrame(void)
 void LevelFrame(bool playing)
 {
     static u8 armor, flash;
+    if (playing != level_on && !test.frames) {
+        if (playing) SDL_Log("Level %d", wLevel + 1);
+        else SDL_Log("Out of the level");
+    }
     level_on = playing;
     StateFrame(playing);
     if (!playing) {
@@ -608,8 +619,10 @@ static u8 *AskForRom(void)
 
 static void Fail(const char *what)
 {
-    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Project S-11", SDL_GetError(), window);
-    SDL_Log("%s: %s", what, SDL_GetError());
+    char problem[256];
+    SDL_strlcpy(problem, SDL_GetError(), sizeof problem);
+    SDL_Log("%s: %s", what, problem);
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Project S-11", problem, window);
     Quit(1);
 }
 
@@ -620,6 +633,7 @@ int main(int argc, char **argv)
     else LoadSettings();
     ReadOptions(argc, argv, true);
     if (SayAndQuit()) return 0;
+    if (!test.frames) StartLog();
     if (test.keys) test_keys = SDL_LoadFile(test.keys, &test_keys_size);
     if (test.sound) test_sound = SDL_IOFromFile(test.sound, "wb");
     SDL_SetAppMetadata("Project S-11", PORT_VERSION, "io.github.wootbeer.ps11");
@@ -658,7 +672,9 @@ int main(int argc, char **argv)
         if (!kept) KeepRom(rom);
         SDL_free(kept);
     }
+    if (!rom) SDL_Log("No ROM yet");
     mem.rom = rom ? rom : AskForRom();
+    if (!test.frames) SDL_Log("The ROM is there");
     if (options.problem[0]) ShowNote(options.problem);
     if (settings.hints < HINTS) settings.hints++;
 
@@ -667,7 +683,12 @@ int main(int argc, char **argv)
         audio = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, NULL, NULL);
         if (audio) SDL_ResumeAudioStreamDevice(audio);
     }
+    if (!audio && !test.frames) SDL_Log("No sound: %s", SDL_GetError());
     ApplySettings();
+    if (!test.frames) {
+        LogDevices(window, renderer, audio);
+        LogSettings();
+    }
 
     HwReset();
     int how = setjmp(start); /* the game comes back here when it starts over */

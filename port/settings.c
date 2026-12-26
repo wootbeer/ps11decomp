@@ -29,6 +29,7 @@ static const struct { const char *name; int *value, least, most; const char *val
     {"hints", &settings.hints, 0, HINTS, NULL}, {"best score", &settings.best_score, 0, 9999, NULL}
 };
 enum { LINES = SDL_arraysize(lines), FOR_PLAYERS = LINES - 2 };
+static int at_first[LINES];
 
 static char *SettingsPath(void)
 {
@@ -50,6 +51,7 @@ static void ReadBinding(int *to, char *value, int from, int before)
 void LoadSettings(void)
 {
     DefaultBindings();
+    for (int i = 0; i < LINES; i++) at_first[i] = *lines[i].value;
     char *path = SettingsPath(), *text = SDL_LoadFile(path, NULL), *more = NULL;
     SDL_free(path);
     for (char *line = text ? SDL_strtok_r(text, "\r\n", &more) : NULL; line; line = SDL_strtok_r(NULL, "\r\n", &more)) {
@@ -70,6 +72,22 @@ void LoadSettings(void)
     int *menu = bindings[ACTION_MENU_BIT].pad;
     if (menu[0] == SDL_GAMEPAD_BUTTON_RIGHT_STICK && menu[1] == SDL_GAMEPAD_BUTTON_GUIDE) menu[0] = menu[1] = -1;
     SDL_free(text);
+}
+
+/* Those that aren't as at first, if that isn't the latest that was said. */
+void LogSettings(void)
+{
+    char text[1024] = "Settings:";
+    for (int i = 0; i < FOR_PLAYERS; i++) {
+        char one[48];
+        if (*lines[i].value == at_first[i]) continue;
+        SDL_snprintf(one, sizeof one, "%s %s %d", text[9] ? "," : "", lines[i].name, *lines[i].value);
+        SDL_strlcat(text, one, sizeof text);
+    }
+    static Uint32 logged;
+    Uint32 sum = SDL_crc32(1, text, SDL_strlen(text));
+    if (sum != logged) SDL_Log("%s", text[9] ? text : "Settings: as at first");
+    logged = sum;
 }
 
 void SaveSettings(void)
