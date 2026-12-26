@@ -1,4 +1,5 @@
-/* The mouse: the ship flies to the pointer, at the speed it always has, as if the direction buttons were pressed. */
+/* The mouse: the ship flies to the pointer, at the speed it always has, as if the direction buttons were pressed;
+ * or faster, if the player wants. */
 #include "port.h"
 #include "../game/level.h"
 
@@ -21,17 +22,47 @@ void MouseEvent(const SDL_Event *e)
     if (e->type == SDL_EVENT_MOUSE_WHEEL) wheel = SDL_clamp(wheel + (e->wheel.y > 0 ? 1 : e->wheel.y < 0 ? -1 : 0), -4, 4);
 }
 
-static unsigned Steer(float x, float y)
+/* The place the ship would have under the pointer. */
+static bool PointerPlace(float *x, float *y)
 {
-    enum { NEAR = 2, SHIP_X = 46, SHIP_Y = 55 }; /* from the ship's place to the middle of its picture */
-    unsigned keys = 0;
+    enum { SHIP_X = 47, SHIP_Y = 56 }; /* from the ship's place to the middle of its picture */
     int w, h;
     SDL_Window *window = SDL_GetMouseFocus();
-    if (!window || !SDL_GetWindowSize(window, &w, &h) || !w || !h) return 0;
-    x /= w;
-    y /= h;
-    FieldPoint(&x, &y);
-    float right = x + SHIP_X - (wTargetX.hi + wTargetX.lo / 256.0f), down = y + SHIP_Y - (wTargetY.hi + wTargetY.lo / 256.0f);
+    SDL_GetMouseState(x, y);
+    if (!window || !SDL_GetWindowSize(window, &w, &h) || !w || !h) return false;
+    *x /= w;
+    *y /= h;
+    FieldPoint(x, y);
+    *x += SHIP_X;
+    *y += SHIP_Y;
+    return true;
+}
+
+static void FlyTo(Big *ship, Big *target, float to, int least, int most)
+{
+    enum { PART = 4 }; /* of the way each frame, and what the game itself does after it */
+    SetBig(target, (u16)(SDL_clamp(to, least, most) * 256));
+    AddBig(ship, (s16)(GetBig(target) - GetBig(ship)) / PART);
+}
+
+/* Before a frame of a level: with the faster mouse the ship's target is the pointer at once. */
+void MouseFlies(void)
+{
+    enum { LEFT = 0x37, RIGHT = 0xa0, TOP = 0x5b, BOTTOM = 0xc1 }; /* as in game/ship.c */
+    float x, y;
+    if (!settings.mouse || !settings.mouse_fast || !steering) return;
+    if (wAutopilot != 1 || wShipExplosion || !PointerPlace(&x, &y)) return; /* not while it flies in or explodes */
+    FlyTo(&hShipX, &wTargetX, x, LEFT, RIGHT);
+    FlyTo(&hShipY, &wTargetY, y, TOP, BOTTOM);
+}
+
+static unsigned Steer(void)
+{
+    enum { NEAR = 2 };
+    unsigned keys = 0;
+    float x, y;
+    if (settings.mouse_fast || !PointerPlace(&x, &y)) return 0;
+    float right = x - (wTargetX.hi + wTargetX.lo / 256.0f), down = y - (wTargetY.hi + wTargetY.lo / 256.0f);
     if (right >= NEAR) keys |= KEY_RIGHT;
     if (right <= -NEAR) keys |= KEY_LEFT;
     if (down >= NEAR) keys |= KEY_DOWN;
@@ -44,8 +75,7 @@ unsigned MouseActions(bool level, unsigned others)
 {
     enum { STEP = 4 }; /* frames for one step of the wheel, half of them with the button up */
     static int step;
-    float x, y;
-    unsigned buttons = SDL_GetMouseState(&x, &y) | clicked, keys = 0;
+    unsigned buttons = SDL_GetMouseState(NULL, NULL) | clicked, keys = 0;
     clicked = 0;
     if (!settings.mouse) return 0;
     if (others & (KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT)) steering = false;
@@ -54,7 +84,7 @@ unsigned MouseActions(bool level, unsigned others)
         wheel = step = 0;
         if (buttons & SDL_BUTTON_LMASK) keys |= KEY_B;
         if (buttons & SDL_BUTTON_RMASK) keys |= KEY_A;
-        return steering ? keys | Steer(x, y) : keys;
+        return steering ? keys | Steer() : keys;
     }
     /* the game's menus: A chooses, B goes back */
     if (buttons & SDL_BUTTON_LMASK) keys |= KEY_A;
