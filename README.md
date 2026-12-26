@@ -48,7 +48,7 @@ The program asks for it at the first start: choose the file or its zip, or drop 
 | A | Bomb | X, K | B, Y (east, north) |
 | Start | Pause | Enter | Start |
 | Select | | Right Shift, Backspace, Tab | Back |
-| (port) Menu | | Esc, F1 | Right stick press, Guide, or Select + Start |
+| (port) Menu | | Esc, F1 | Select + Start |
 | (port) Rewind | | R | Left trigger |
 | (port) Fast forward | | F | Right trigger |
 | (port) Quick save, quick load | | F5, F9 | |
@@ -65,18 +65,21 @@ In the menu, which stops the game. Without them the game plays exactly as the or
 - **Save and load**: four places, at any moment in a level. The game also keeps where you were when you quit
 - **Rewind** and **fast forward**, held down. Turn them on under Play first
 - **Choose a level**, with 3 to 5 ships in reserve
+- **Smooth motion**: the original's ground moves in jumps of a pixel, which shakes on a large screen. Here it and everything
+  on it move evenly, with as many pictures a second as your screen shows. The game's own speed and rules stay the same
 - **Widescreen**, up to 16:9. In levels: more ground and what flies there on both sides of the field. The game is the same:
-  the ship stays in the field, but you see what comes from the sides sooner
+  the ship stays in the field, but you see what comes from the sides sooner. Choose what is there (the ground, a fade into
+  the level's most common color, or that color) and how dark it is
 - **Tall picture** for a phone held upright or a monitor on its side (tate): the field takes the whole width, with the
   status bar under it and the touch buttons below. **Turn the picture** left or right if the system doesn't do it, and
   the gamepad with it if it is part of the screen, as on a Steam Deck
 - **Picture**: whole pixels or as large as it fits; LCD grid, scanlines or smooth; the colors of the Game Boy Color's
-  own screen; all sprites at once, without the flicker
-- **Sound**: volumes for music and effects
+  own screen; rounded pixels; all sprites at once, without the flicker
+- **Sound**: volumes for music and effects, a softer tone, bass and treble
 - **Play**: rapid fire, endless ships, armor or bombs, rumble (gamepad, or the phone itself)
 - **A pause** when you go to another window or app, or the gamepad goes away. The one thing that is on by default
 - **Fixes of the original's bugs**, each with its own switch: the hang with six items, the bomb that spares some enemies,
-  and what hits the ship (harder: the original counts one hit a frame of each kind)
+  the title menu's flash, and what hits the ship (harder: the original counts one hit a frame of each kind)
 - **Best score**, kept from levels played without the endless options
 
 ## Building

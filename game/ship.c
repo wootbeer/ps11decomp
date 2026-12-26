@@ -1,3 +1,4 @@
+#include "level.h"
 #include "objects.h"
 
 /* What steers the ship in play: Player_ReadInput. */
@@ -116,7 +117,7 @@ void UpdateShip(void)
 static void DrawShipSprite(void)
 {
     if (wShipExplosion) {
-        QueueSprite(hShipY.hi - 7, hShipX.hi - 7, SPRITE_EXPLOSION + (wShipExplosion >> 4), 0);
+        QueueSpriteOf(SPRITE_OF_EXPLODING_SHIP, (Big){hShipY.hi - 7, 0}, (Big){hShipX.hi - 7, 0}, SPRITE_EXPLOSION + (wShipExplosion >> 4), 0);
         return;
     }
     if (wShipBlink) {
@@ -128,7 +129,7 @@ static void DrawShipSprite(void)
         wShipHitFlash--;
         flags = 7;
     }
-    QueueSprite(hShipY.hi, hShipX.hi, wShipSprite + (hFrame >> 1 & 1), flags);
+    QueueSpriteOf(SPRITE_OF_SHIP, hShipY, hShipX, wShipSprite + (hFrame >> 1 & 1), flags);
 }
 
 void DrawShip(void)

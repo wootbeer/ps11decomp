@@ -1,15 +1,19 @@
 /* The player's settings and buttons, in settings.txt: a line each, name = value. */
 #include "port.h"
 
-struct Settings settings = {.volume = 10, .music = 10, .effects = 10, .pause_away = 1, .start_lives = 4, .slot = 1};
+struct Settings settings = {.sides_dim = 4, .volume = 10, .music = 10, .effects = 10, .pause_away = 1, .start_lives = 4, .slot = 1};
 
 /* values: in the order of their numbers, for the command line. None: off and on, or a number. */
 static const struct { const char *name; int *value, least, most; const char *values; } lines[] = {
     {"full screen", &settings.full_screen, 0, 1, NULL}, {"scale", &settings.scale, 0, 1, "whole fit"},
-    {"filter", &settings.filter, 0, 3, "none grid scanlines smooth"}, {"lcd colors", &settings.lcd_colors, 0, 1, NULL},
-    {"wide", &settings.wide, 0, 1, NULL}, {"tall", &settings.tall, 0, 1, NULL}, {"turn", &settings.turn, 0, 2, "off left right"},
+    {"filter", &settings.filter, 0, 4, "none grid scanlines smooth rounded"}, {"lcd colors", &settings.lcd_colors, 0, 1, NULL},
+    {"wide", &settings.wide, 0, 1, NULL}, {"sides", &settings.sides, 0, 2, "ground fade color"},
+    {"sides dim", &settings.sides_dim, 0, 10, NULL}, {"tall", &settings.tall, 0, 1, NULL}, {"turn", &settings.turn, 0, 2, "off left right"},
     {"turn pad", &settings.turn_pad, 0, 1, NULL}, {"all sprites", &settings.all_sprites, 0, 1, NULL},
+    {"smooth motion", &settings.motion, 0, 1, NULL}, {"show fps", &settings.show_fps, 0, 1, NULL},
     {"volume", &settings.volume, 0, 10, NULL}, {"music", &settings.music, 0, 10, NULL}, {"effects", &settings.effects, 0, 10, NULL},
+    {"tone", &settings.tone, 0, 2, "plain soft softer"},
+    {"bass", &settings.bass, -5, 5, NULL}, {"treble", &settings.treble, -5, 5, NULL},
     {"pause away", &settings.pause_away, 0, 1, NULL}, {"touch off", &settings.touch_off, 0, 1, NULL},
     {"touch size", &settings.touch_size, 0, 2, "normal small large"}, {"touch look", &settings.touch_look, 0, 2, "normal faint strong"},
     {"touch mirrored", &settings.touch_mirrored, 0, 1, NULL}, {"touch raised", &settings.touch_raised, 0, 3, NULL},
@@ -17,7 +21,7 @@ static const struct { const char *name; int *value, least, most; const char *val
     {"rapid fire", &settings.rapid_fire, 0, 1, NULL}, {"endless lives", &settings.endless_lives, 0, 1, NULL},
     {"endless armor", &settings.endless_armor, 0, 1, NULL}, {"endless bombs", &settings.endless_bombs, 0, 1, NULL},
     {"fix six items", &settings.fix_items, 0, 1, NULL}, {"fix ship hits", &settings.fix_ship_hits, 0, 1, NULL},
-    {"fix bomb", &settings.fix_bomb, 0, 1, NULL}, {"rewind", &settings.rewind, 0, 1, NULL},
+    {"fix bomb", &settings.fix_bomb, 0, 1, NULL}, {"fix menu flash", &settings.fix_flash, 0, 1, NULL}, {"rewind", &settings.rewind, 0, 1, NULL},
     {"fast forward", &settings.fast_forward, 0, 1, NULL}, {"start lives", &settings.start_lives, 3, 5, NULL},
     {"slot", &settings.slot, 1, SLOTS - 1, NULL}, {"window width", &settings.window_w, 0, 1 << 14, NULL},
     {"window height", &settings.window_h, 0, 1 << 14, NULL},
@@ -62,6 +66,9 @@ void LoadSettings(void)
             if (!SDL_strcmp(line + n, " pad")) ReadBinding(bindings[i].pad, value, -1, PAD_BUTTONS);
         }
     }
+    /* what the menu had at first: Select + Start does it now, and leaves those for the player */
+    int *menu = bindings[ACTION_MENU_BIT].pad;
+    if (menu[0] == SDL_GAMEPAD_BUTTON_RIGHT_STICK && menu[1] == SDL_GAMEPAD_BUTTON_GUIDE) menu[0] = menu[1] = -1;
     SDL_free(text);
 }
 
@@ -113,16 +120,18 @@ int SetSetting(const char *name, const char *value)
     for (int i = 0; i < FOR_PLAYERS; i++) {
         if (!Same(name, lines[i].name, false)) continue;
         bool is_switch = lines[i].most == 1 && !lines[i].values;
+        bool good = false;
         int n = -1;
         char *end;
         if (!value) n = is_switch ? 1 : -1;
         else if (lines[i].values) n = WordIn(value, lines[i].values);
         else if (is_switch && (n = WordIn(value, "off on false true no yes")) >= 0) n &= 1;
-        if (n < 0 && value && *value) {
+        good = n >= 0;
+        if (!good && value && *value) {
             long number = SDL_strtol(value, &end, 10);
-            if (!*end && number >= lines[i].least && number <= lines[i].most) n = number;
+            if (!*end && number >= lines[i].least && number <= lines[i].most) good = true, n = number;
         }
-        if (n < 0) return SET_BAD_VALUE;
+        if (!good) return SET_BAD_VALUE;
         *lines[i].value = n;
         return SET_DONE;
     }

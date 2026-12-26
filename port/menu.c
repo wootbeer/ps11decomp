@@ -7,7 +7,7 @@
 enum { WIDTH = 40, HEIGHT = 22, LETTER = 8, ROW = 11 }; /* of the text */
 
 typedef void Page(void);
-static Page Top, Saves, Levels, Picture, Play, Fixes, Buttons, Touch;
+static Page Top, Saves, Levels, Picture, Sound, Play, Fixes, Buttons, Touch;
 
 static SDL_Renderer *renderer;
 static Page *page;
@@ -65,7 +65,7 @@ static void OnOff(const char *label, int *value)
 static void Number(const char *label, int *value, int least, int most)
 {
     char text[8];
-    SDL_snprintf(text, sizeof text, "%d", *value);
+    SDL_snprintf(text, sizeof text, least < 0 && *value > 0 ? "+%d" : "%d", *value);
     int by = Row(label, text);
     if (by) *value = pressed && *value == most ? least : SDL_clamp(*value + by, least, most);
 }
@@ -107,11 +107,12 @@ static bool HasTouch(void)
 
 static void Top(void)
 {
-    if (Row("Go on playing", NULL) || back) Finish(MENU_CONTINUE);
+    if (Row("Continue", NULL) || back) Finish(MENU_CONTINUE);
     if (Row("Save and load", NULL)) Go(Saves);
     if (Row("Choose a level", NULL)) Go(Levels);
-    if (Row("Picture and sound", NULL)) Go(Picture);
-    if (Row("Play", NULL)) Go(Play);
+    if (Row("Picture", NULL)) Go(Picture);
+    if (Row("Sound", NULL)) Go(Sound);
+    if (Row("Gameplay", NULL)) Go(Play);
     if (Row("Buttons", NULL)) Go(Buttons);
     if (HasTouch() && Row("Touch buttons", NULL)) Go(Touch);
     if (Row("Back to the title", NULL)) Finish(MENU_START_OVER);
@@ -168,23 +169,41 @@ static void Picture(void)
 {
     static const char *const scales[] = {"Whole pixels", "As large as it fits"};
     static const char *const turns[] = {"Off", "Left", "Right"};
-    static const char *const filters[] = {"None", "LCD grid", "Scanlines", "Smooth"};
+    static const char *const filters[] = {"None", "LCD grid", "Scanlines", "Soft", "Rounded pixels"};
     static const char *const colors[] = {"Plain", "Game Boy Color screen"};
+    static const char *const sides[] = {"The ground", "Fade to its color", "Its color"};
     static const char *const sprites[] = {"As the original", "All, no flicker"};
 #ifndef SDL_PLATFORM_ANDROID
     OnOff("Full screen", &settings.full_screen);
 #endif
     OnOff("Widescreen", &settings.wide);
+    if (settings.wide) {
+        Choice("  At its sides", &settings.sides, 3, sides);
+        Number("  Darker there", &settings.sides_dim, 0, 10);
+    }
     OnOff("Tall picture on upright screens", &settings.tall);
     Choice("Turn the picture", &settings.turn, 3, turns);
     if (settings.turn) OnOff("Turn the gamepad too", &settings.turn_pad);
     Choice("Size", &settings.scale, 2, scales);
-    Choice("Filter", &settings.filter, 4, filters);
+    Choice("Filter", &settings.filter, 5, filters);
     Choice("Colors", &settings.lcd_colors, 2, colors);
     Choice("Sprites", &settings.all_sprites, 2, sprites);
+    OnOff("Smooth motion, high frame rate", &settings.motion);
+    OnOff("Show frames a second", &settings.show_fps);
+    BackRow();
+}
+
+static void Sound(void)
+{
+    static const char *const tones[] = {"Plain", "Soft", "Softer"};
     Volume("Volume", &settings.volume);
     Volume("Music", &settings.music);
     Volume("Sound effects", &settings.effects);
+    int tone = settings.tone, bass = settings.bass, treble = settings.treble;
+    Choice("Tone", &settings.tone, 3, tones);
+    Number("Bass", &settings.bass, -5, 5);
+    Number("Treble", &settings.treble, -5, 5);
+    if (tone != settings.tone || bass != settings.bass || treble != settings.treble) TryVolume(1);
     BackRow();
 }
 
@@ -206,14 +225,15 @@ static void Fixes(void)
 {
     static const char *const notes[] = {
         "", "Six at once can hang the original.", "The original counts one a frame, and",
-        "The original's spares some enemies."
+        "The original's spares some enemies.", "Wrong colors for a frame at each move."
     };
-    int all = settings.fix_items && settings.fix_ship_hits && settings.fix_bomb, before = all;
+    int all = settings.fix_items && settings.fix_ship_hits && settings.fix_bomb && settings.fix_flash, before = all;
     OnOff("All of them", &all);
-    if (all != before) settings.fix_items = settings.fix_ship_hits = settings.fix_bomb = all;
+    if (all != before) settings.fix_items = settings.fix_ship_hits = settings.fix_bomb = settings.fix_flash = all;
     OnOff("Many items at once", &settings.fix_items);
     OnOff("What hits the ship (harder)", &settings.fix_ship_hits);
     OnOff("What the bomb hits", &settings.fix_bomb);
+    OnOff("The title menu's flash", &settings.fix_flash);
     if (Row("Back", NULL) || back) {
         Go(Play);
         selected = 8;
@@ -232,7 +252,8 @@ static void ButtonNames(const Binding *b, char *text, size_t size)
         if (i) SDL_strlcat(key, ",", sizeof key);
         SDL_strlcat(key, SDL_GetScancodeName(b->keys[i]), sizeof key);
     }
-    SDL_snprintf(text, size, "%-13.13s %-11.11s", key, PadButtonName(b->pad[0]));
+    SDL_snprintf(text, size, "%-13.13s %-11.11s", key,
+                 b == &bindings[ACTION_MENU_BIT] && b->pad[0] < 0 ? "Sel + Start" : PadButtonName(b->pad[0]));
 }
 
 static void Touch(void)
@@ -263,7 +284,7 @@ static void Buttons(void)
             message = "A tap or click leaves it as it is.";
         }
     }
-    if (Row("All as they were", NULL)) {
+    if (Row("Default", NULL)) {
         DefaultBindings();
         message = "Done.";
     }
@@ -311,8 +332,8 @@ static void Measure(void)
 static void Draw(void)
 {
     static const struct { Page *page; const char *title; } titles[] = {
-        {Top, "PROJECT S-11"}, {Saves, "SAVE AND LOAD"}, {Levels, "CHOOSE A LEVEL"}, {Picture, "PICTURE AND SOUND"},
-        {Play, "PLAY"}, {Fixes, "FIXES"}, {Buttons, "BUTTONS"}, {Touch, "TOUCH BUTTONS"}
+        {Top, "PROJECT S-11"}, {Saves, "SAVE AND LOAD"}, {Levels, "CHOOSE A LEVEL"}, {Picture, "PICTURE"},
+        {Sound, "SOUND"}, {Play, "GAMEPLAY"}, {Fixes, "FIXES"}, {Buttons, "BUTTONS"}, {Touch, "TOUCH BUTTONS"}
     };
     int w, h;
     Measure();
@@ -325,7 +346,7 @@ static void Draw(void)
     left = SDL_floorf((w - WIDTH * LETTER * scale) / 2);
     top = SDL_floorf((h - height * LETTER * scale) / 2);
 
-    DrawPicture();
+    DrawPicture(1);
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 130);
     SDL_RenderFillRect(renderer, NULL);
@@ -359,6 +380,7 @@ static void Act(void)
     now();
     if (page != now && page == Saves) ReadSlots();
     if (page == now) ApplySettings();
+    if (now == Picture) PictureAgain();
     turn = 0;
     pressed = back = false;
 }
@@ -469,7 +491,7 @@ static void PadButton(int button)
     case SDL_GAMEPAD_BUTTON_DPAD_LEFT: PadDirection(KEY_LEFT); break;
     case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: PadDirection(KEY_RIGHT); break;
     case SDL_GAMEPAD_BUTTON_SOUTH: case SDL_GAMEPAD_BUTTON_START: pressed = true; break;
-    case SDL_GAMEPAD_BUTTON_EAST: case SDL_GAMEPAD_BUTTON_BACK: case SDL_GAMEPAD_BUTTON_RIGHT_STICK: back = true; break;
+    case SDL_GAMEPAD_BUTTON_EAST: case SDL_GAMEPAD_BUTTON_BACK: back = true; break;
     default: back = OpensMenu(0, button); break;
     }
 }

@@ -114,10 +114,23 @@ Nothing in the game changes; `HwDrawWide` only draws more of what is there. The 
 the status bar (the window) the last 40. Objects live from about 40 pixels left of the field to 48 right of it, and the
 original hides those; `moreSprites` has them all, so there is no flicker in this mode.
 - The ground is 128 pixels wide and the other half of its map is empty tiles (`$db`, `$0f`): it goes on mirrored, darker.
+- `SidePixel` in `port/hw.c` makes the sides' looks. The common color comes from how much of the field each palette color
+  has had in the last seconds.
 - The bosses' maps are whole, 256 pixels wide, and are shown as they are.
 - The bomb's blast is on the other map, beside the status bar, cut off where the field ends. The rest of it comes from
   its picture in the ROM (`BlastTile`).
 - Screens without a level: `FillSides` in `port/picture.c` repeats the background if it is the same at both ends.
+
+## Smooth motion (port)
+The map moves a whole pixel every fifth frame, and what stands on it does the same: on a large screen that shakes.
+`port/smooth.c` draws the field again over the plain picture, from layers: the ground (`HwDrawGround`) and each group of
+sprites (`moreSprites.group`), at their places in fractions of a pixel.
+- What has a speed has a place in 1/256 pixels. Whole steps, a few frames apart, are spread until the next one is due;
+  the picture is then up to a pixel behind the game. The ship is never late.
+- A faster screen gets pictures between the last frame's places and this one's (`ShowFrameSmoothly` in `port/main.c`).
+  The game still makes 60 frames a second, and its speed goes before the number of pictures.
+- `QueueSpriteOf` says whose each sprite is, so that it can be followed. All sprites are shown, as in widescreen.
+- If a level's picture can't be made of these layers (a sprite behind the ground), the plain one is shown.
 
 ## Tall picture (port)
 Also only the port's: `MakeTall` cuts the status bar (40 x 144) up and lays the parts under the field, 120 x 188 in all.
@@ -125,7 +138,7 @@ The places are the bar's tiles as `DrawStatusBar` in `game/ship.c` puts them. A 
 texture first (`StartScreen`, `ShowScreen`); touch and mouse go through `ScreenPoint`.
 
 ## Bugs of the original, kept in the C
-The port can fix the first three (`fixes` in `game/objects.h`); all are off by default.
+The port can fix the first four (`fixes` in `game/objects.h`); all are off by default.
 - **Ship hits.** After something hits the ship, the sound call loses the registers with the ship's left and right edges:
   for the rest of that list the ship is a strip off the left of the screen. In effect the ship takes one hit a frame of
   each kind, and things at the left edge can hit it from afar.
@@ -134,6 +147,8 @@ The port can fix the first three (`fixes` in `game/objects.h`); all are off by d
 - **Bomb.** An enemy the bomb kills moves to the list of the exploding ones and the bomb's loop goes along: the enemies
   after it are spared that time, and exploding ones can be hit again. If that enemy leaves an item, the blast's top and
   left become the enemy's place.
+- **The title's menu.** `DrawMenu` copies the new colors in one frame and the new letters in the next, so at each move a frame
+  has the old letters in the new colors.
 
 Not fixed:
 - Every effect plays at the same pitch: the pitch goes in a register that the call through `FarCall` overwrites. No caller

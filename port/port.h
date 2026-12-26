@@ -19,16 +19,17 @@ enum { SCALE_WHOLE, SCALE_FIT };
 enum { TURN_NONE, TURN_LEFT, TURN_RIGHT };
 enum { TOUCH_NORMAL, TOUCH_SMALL, TOUCH_LARGE };
 enum { TOUCH_FAINT = 1, TOUCH_STRONG };
-enum { FILTER_NONE, FILTER_GRID, FILTER_SCANLINES, FILTER_SMOOTH };
+enum { FILTER_NONE, FILTER_GRID, FILTER_SCANLINES, FILTER_SMOOTH, FILTER_ROUNDED };
+enum { TONE_PLAIN, TONE_SOFT, TONE_SOFTER };
 enum { HINTS = 3 }; /* starts that say where the menu is, unless it was opened */
 /* Everything that isn't as in the original is off (0) by default. */
 extern struct Settings {
-    int full_screen, scale, filter, lcd_colors, all_sprites, wide, tall, turn, turn_pad;
-    int volume, music, effects, rumble;
+    int full_screen, scale, filter, lcd_colors, all_sprites, motion, show_fps, wide, sides, sides_dim, tall, turn, turn_pad;
+    int volume, music, effects, tone, bass, treble, rumble;
     int touch_off, touch_size, touch_look, touch_mirrored, touch_raised, touch_buzz;
     int pause_away, hints, window_w, window_h;
     int rapid_fire, endless_lives, endless_armor, endless_bombs;
-    int fix_items, fix_ship_hits, fix_bomb;
+    int fix_items, fix_ship_hits, fix_bomb, fix_flash;
     int rewind, fast_forward;
     int start_lives, slot, best_score;
 } settings;
@@ -46,7 +47,7 @@ extern struct Options {
     char problem[64];                   /* to tell the player */
 } options;
 /* For tests: runs without waiting, takes the buttons from a file, saves pictures. */
-extern struct Test { long frames, frame, state, rewind; const char *keys, *pictures, *sound; bool settings; } test;
+extern struct Test { long frames, frame, state, rewind, refresh; const char *keys, *pictures, *sound, *screens; bool settings; } test;
 void ReadOptions(int argc, char **argv, bool with_settings); /* once before the settings are loaded, once after */
 bool SayAndQuit(void);                  /* it was only asked for text */
 
@@ -66,7 +67,6 @@ const char *PadButtonName(int button);
 void InputEvent(const SDL_Event *e);    /* gamepads that come and go, touch */
 unsigned ActionsDown(bool level);       /* in a level, or its menus and stories */
 unsigned TurnedKeys(unsigned keys);     /* a gamepad's, if it is turned with the picture */
-bool PadHasMenuButton(void);
 bool PadInUse(void);                    /* rather than the keyboard or the screen */
 void Rumble(float strength, int ms);    /* the gamepads, or the phone while it is touched */
 void Buzz(void);                        /* the phone: a touch button went down */
@@ -79,6 +79,11 @@ void ReleaseTouch(void);
 bool TouchShown(void);
 float TouchHeight(void);                /* how much of an upright screen the buttons are on */
 
+/* ---- tone.c ---- */
+enum { TONE_TIMES = 4, TONE_MOST = 1024 };
+void Tone(const float *in, float *out, int count, int rate); /* in: TONE_TIMES as many */
+void Equalize(float *samples, int count, int rate);
+
 /* ---- picture.c ---- */
 /* All drawing is between these two, on a screen that is turned if the player wants it to be. */
 void StartScreen(void);
@@ -89,8 +94,16 @@ void PictureShape(int *w, int *h);      /* of the window that shows it best */
 bool OpenPicture(SDL_Window *window, SDL_Renderer *renderer);
 void TakeSprites(void);                 /* with each copy to mem.oam */
 void MakePicture(void);                 /* from the game's hardware as it is now */
-void DrawPicture(void);                 /* not yet presented */
+void DrawPicture(float part);           /* not yet presented; part: with smooth motion, how far into the frame, 0 to 1 */
 bool SavePicture(const char *path);
+
+/* ---- smooth.c ---- */
+struct MoreSprites;
+void MakeSmooth(SDL_Renderer *renderer, const struct MoreSprites *list, const Uint32 *colors, int side, bool rounded); /* NULL: none */
+void DrawSmooth(SDL_Renderer *renderer, float x, float y, float scale, float part, SDL_ScaleMode mode);
+bool SmoothReady(void);                 /* the latest picture can be drawn between two frames */
+void LoseSmooth(void);
+void RoundPixels(const Uint32 *from, int w, int h, int pitch, Uint32 *to); /* 4 times as large */
 
 /* ---- state.c: a game to go on with later ---- */
 enum { SLOTS = 5, LAST_SLOT = 0 };      /* slot 0 is written when the program ends */
@@ -99,6 +112,7 @@ bool StateInLevel(void);
 bool SaveSlot(int slot);
 bool LoadSlot(int slot);                /* then ResumeLevel */
 bool SlotInfo(int slot, char *text, size_t size);
+void PictureAgain(void);                /* with the settings as they are now, while the game stands still */
 bool RewindFrame(void);                 /* a frame back; false: no more */
 void StateRestore(void);                /* the latest frame, again */
 void ForgetRewind(void);
@@ -106,6 +120,7 @@ void ForgetRewind(void);
 /* ---- note.c ---- */
 void ShowNote(const char *text);        /* for two seconds */
 void DrawNote(SDL_Renderer *renderer, bool hint);
+void DrawFps(SDL_Renderer *renderer);   /* counts the pictures too */
 
 /* ---- menu.c ---- */
 enum { MENU_CONTINUE, MENU_RESUME, MENU_START_OVER, MENU_LEVEL, MENU_QUIT };

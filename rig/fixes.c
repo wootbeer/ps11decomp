@@ -13,7 +13,8 @@ static u8 no_rom[0x80000];
 
 u8 ReadIo(u8 reg) { (void)reg; return 0; }
 void WriteIo(u8 reg, u8 value) { (void)reg; (void)value; }
-void WaitFrame(void) {}
+static int mixed; /* frames that have the menu's new colors or its new letters, but not both */
+void WaitFrame(void) { mixed += mem.vram[0][0x1800 + 0x160] != mem.vram[1][0x1800 + 0x160]; }
 void RestartGame(void) { exit(2); }
 void LevelFrame(bool playing) { (void)playing; }
 
@@ -112,6 +113,20 @@ static int ItemsLeft(bool fixed, int taken)
     return Count(wItems->head);
 }
 
+/* From one item of the title's menu to the next. */
+static int Flashes(bool fixed)
+{
+    enum { TITLE = 6 * 0x4000 - 0x4000, ROWS = 5 * 32 };
+    Scene((struct Fixes){.menuFlash = fixed});
+    memset(mem.vram, 0, sizeof mem.vram);
+    memset(no_rom + TITLE + ROM_MENU_MAPS + ROWS, 1, ROWS);
+    memset(no_rom + TITLE + ROM_MENU_ATTRS + ROWS, 1, ROWS);
+    mixed = 0;
+    DrawMenu(1);
+    WaitFrame();
+    return mem.vram[0][0x1960] == 1 && mem.vram[1][0x1960] == 1 ? mixed : -1;
+}
+
 int main(void)
 {
     Check("The bomb, original: spared of 3 weak enemies", BombSpares(false), 2);
@@ -125,6 +140,8 @@ int main(void)
     Check("Items on the screen after 6 of 10 went, original", ItemsLeft(false, 6) == 4, false);
     Check("Items on the screen after 6 of 10 went, fixed", ItemsLeft(true, 6), 4);
     Check("Items on the screen after all went, fixed", ItemsLeft(true, 10), 0);
+    Check("The title's menu, original: frames of mixed colors", Flashes(false), 1);
+    Check("The title's menu, fixed", Flashes(true), 0);
     puts(bad ? "FAILED" : "ALL RIGHT");
     return bad;
 }

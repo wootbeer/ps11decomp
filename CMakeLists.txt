@@ -41,7 +41,7 @@ set(SOURCES
 	game/bomb.c game/bosses.c game/collisions.c game/enemies.c game/input.c game/level.c game/lines.c game/load.c
 	game/main.c game/menus.c game/miniboss.c game/objects.c game/screens.c game/script.c game/ship.c game/sound.c
 	game/spawn.c game/states.c game/story.c game/video.c
-	port/hw.c port/input.c port/main.c port/menu.c port/note.c port/options.c port/picture.c port/rom.c port/settings.c port/state.c port/touch.c)
+	port/hw.c port/input.c port/main.c port/menu.c port/note.c port/options.c port/picture.c port/rom.c port/settings.c port/smooth.c port/state.c port/tone.c port/touch.c)
 
 if(ANDROID)
 	add_library(ps11 SHARED ${SOURCES})

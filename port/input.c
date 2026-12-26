@@ -15,7 +15,7 @@ void DefaultBindings(void)
         {"B: fire", "b", KEYS(SDL_SCANCODE_Z, SDL_SCANCODE_J, SDL_SCANCODE_SPACE), {SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_WEST, -1}},
         {"Select", "select", KEYS(SDL_SCANCODE_RSHIFT, SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_TAB), {SDL_GAMEPAD_BUTTON_BACK, -1, -1}},
         {"Start", "start", KEYS(SDL_SCANCODE_RETURN, SDL_SCANCODE_KP_ENTER), {SDL_GAMEPAD_BUTTON_START, -1, -1}},
-        {"This menu", "menu", KEYS(SDL_SCANCODE_ESCAPE, SDL_SCANCODE_F1), {SDL_GAMEPAD_BUTTON_RIGHT_STICK, SDL_GAMEPAD_BUTTON_GUIDE, -1}},
+        {"This menu", "menu", KEYS(SDL_SCANCODE_ESCAPE, SDL_SCANCODE_F1), {-1, -1, -1}}, /* and Select + Start: HoldStart in main.c */
         {"Rewind", "rewind", KEYS(SDL_SCANCODE_R), {PAD_LEFT_TRIGGER, -1, -1}},
         {"Fast", "fast", KEYS(SDL_SCANCODE_F), {PAD_RIGHT_TRIGGER, -1, -1}},
         {"Quick save", "quick save", KEYS(SDL_SCANCODE_F5), {-1, -1, -1}},
@@ -110,21 +110,6 @@ static unsigned ChoosingKeys(unsigned pad, bool level)
     if (!(pad & (KEY_A | KEY_B))) changed = !level;
     if (!changed) return pad;
     return (pad & ~(unsigned)(KEY_A | KEY_B)) | (pad & KEY_A ? KEY_B : 0) | (pad & KEY_B ? KEY_A : 0);
-}
-
-/* Not all have a right stick to press. */
-bool PadHasMenuButton(void)
-{
-    int count = 0;
-    bool has = false;
-    SDL_JoystickID *ids = SDL_GetGamepads(&count);
-    for (int i = 0; i < count; i++) {
-        SDL_Gamepad *pad = SDL_GetGamepadFromID(ids[i]);
-        int button = bindings[ACTION_MENU_BIT].pad[0];
-        has |= pad && button >= 0 && (button >= SDL_GAMEPAD_BUTTON_COUNT || SDL_GamepadHasButton(pad, button));
-    }
-    SDL_free(ids);
-    return has;
 }
 
 static bool pad_in_use;

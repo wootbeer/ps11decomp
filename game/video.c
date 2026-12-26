@@ -126,11 +126,16 @@ struct MoreSprites moreSprites;
 
 static void ListAllSprites(u8 end)
 {
-    moreSprites.count = 0;
+    moreSprites.count = moreSprites.groups = 0;
     for (u8 at = 0; at != end; at += 4) {
         const u8 *def = SpriteDef(wSpriteQueue[at + 2]);
         if (moreSprites.count + def[0] > MORE_SPRITES) break;
         const u8 *queued = wSpriteQueue + at;
+        const struct SpriteOwner *owner = &moreSprites.owners[at / 4];
+        moreSprites.group[moreSprites.groups++] = (struct SpriteGroup){
+            .who = owner->who, .y = queued[0] - 0x28, .x = queued[1] - 0x28, .y_part = owner->y_part, .x_part = owner->x_part,
+            .first = moreSprites.count, .count = def[0]
+        };
         for (int i = *def++; i; i--, def += 4)
             moreSprites.sprites[moreSprites.count++] = (struct Sprite){
                 .x = queued[1] - 0x28 + (signed char)def[1], .y = queued[0] - 0x28 + def[0], .tile = def[2],

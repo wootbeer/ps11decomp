@@ -16,13 +16,25 @@ void HwWrite(u8 reg, u8 value);
  * Colors are the hardware's: 5 bits each, red lowest. */
 void HwDrawFrame(u16 pixels[SCREEN_H][SCREEN_W]);
 
+struct Sprite;
+
 /* Not the hardware's: in a level, the picture with up to WIDE_SIDE more pixels left and right of the field, and
  * the status bar at the end. Elsewhere it is as ever. Gives back how wide it is. */
 enum { WIDE_SIDE = 48, WIDE_W = SCREEN_W + 2 * WIDE_SIDE }; /* 16:9 */
+enum { SIDES_GROUND, SIDES_FADE, SIDES_COLOR };
+extern struct Sides { int style, dim; } hwSides; /* how the added pixels look; dim: tenths darker */
 int HwDrawWide(u16 pixels[SCREEN_H][WIDE_W], int side);
 
+/* The parts of the same picture, for a host that moves them itself: the field's ground, `margin` larger on each side;
+ * false if some of it is in front of the sprites. Then a sprite's tile, HW_CLEAR where nothing is; gives back its
+ * height, 0 if it is behind the ground. All as the last picture was drawn. */
+enum { HW_CLEAR = 0x8000 };
+bool HwDrawGround(u16 *out, int pitch, int side, int margin);
+int HwSpriteTile(const struct Sprite *s, u16 out[16][8]);
+void HwTopScroll(int *y, int *x);   /* the ground's place at the top of the picture */
+bool HwGroundIsOther(void);         /* a bomb's blast is shown, or the warp before a boss */
+
 /* Sprites to draw in place of the 40 in mem.oam, as many on a line as there are. NULL: those 40. */
-struct Sprite;
 void HwSprites(const struct Sprite *list, int count);
 
 /* The registers, colors and channels; the size is that of this build only. */

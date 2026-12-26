@@ -38,8 +38,33 @@ void DrawNote(SDL_Renderer *r, bool hint)
     const Binding *menu = &bindings[ACTION_MENU_BIT];
     char text[64];
     if (TouchShown()) SDL_strlcpy(text, "MENU: settings and more", sizeof text);
-    else if (SDL_HasGamepad() && !PadHasMenuButton()) SDL_strlcpy(text, "Settings and more: Select + Start", sizeof text);
-    else if (SDL_HasGamepad()) SDL_snprintf(text, sizeof text, "Settings and more: press %s", PadButtonName(menu->pad[0]));
+    else if (SDL_HasGamepad()) SDL_strlcpy(text, "Settings and more: Select + Start", sizeof text);
     else SDL_snprintf(text, sizeof text, "Settings and more: %s", SDL_GetScancodeName(menu->keys[0]));
     DrawLine(r, text);
+}
+
+void DrawFps(SDL_Renderer *r)
+{
+    enum { LETTER = 8 };
+    static Uint64 since;
+    static int pictures;
+    static char text[16];
+    Uint64 now = SDL_GetTicksNS(), past = now - since;
+    pictures++;
+    if (past >= SDL_NS_PER_SECOND / 2) {
+        if (past < SDL_NS_PER_SECOND * 2) SDL_snprintf(text, sizeof text, "%d FPS", (int)(pictures * (double)SDL_NS_PER_SECOND / past + 0.5));
+        since = now;
+        pictures = 0;
+    }
+    if (!settings.show_fps || !text[0]) return;
+    int w, h;
+    SDL_GetCurrentRenderOutputSize(r, &w, &h);
+    float scale = SDL_max(1, SDL_floorf(SDL_min(w, h) / 360.0f)), length = SDL_strlen(text) * LETTER;
+    SDL_SetRenderScale(r, scale, scale);
+    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(r, 0, 0, 0, 170);
+    SDL_RenderFillRect(r, &(SDL_FRect){4, 4, length + 8, LETTER + 6});
+    SDL_SetRenderDrawColor(r, 140, 255, 140, 255);
+    SDL_RenderDebugText(r, 8, 7, text);
+    SDL_SetRenderScale(r, 1, 1);
 }

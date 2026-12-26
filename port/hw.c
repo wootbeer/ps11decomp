@@ -104,10 +104,54 @@ static int BlastPixel(int x, int y, u8 *attrs)
     return GroundPixel(tile[0], tile[1], x, y);
 }
 
-/* Darker, to tell where the ship can't go. */
-static u16 Shade(u16 c)
+/* ---- The sides of a wide picture ---- */
+
+struct Sides hwSides = {.dim = 4};
+
+/* How much of the field has each of the background's 32 colors, over the last seconds. The common color is made from
+ * these with the palettes as they are now, so it fades when they do, and turns slowly when the ground does. */
+static float shares[32];
+static int counted[32], counted_all;
+
+static void CountColors(void)
 {
-    return (c & 31) * 5 / 8 | (c >> 5 & 31) * 5 / 8 << 5 | (c >> 10 & 31) * 5 / 8 << 10;
+    enum { SLOW = 120 };
+    if (counted_all)
+        for (int i = 0; i < 32; i++) shares[i] += ((float)counted[i] / counted_all - shares[i]) / SLOW;
+    memset(counted, 0, sizeof counted);
+    counted_all = 0;
+}
+
+static float common[3];
+
+/* Not the average, which would be mud: the fourth power leaves little but the most common one or two. */
+static void FindCommonColor(void)
+{
+    float sum = 0, all[3] = {0};
+    for (int i = 0; i < 32; i++) {
+        float much = shares[i] * shares[i] * shares[i] * shares[i];
+        u16 c = Color(bg_colors, i >> 2, i & 3);
+        for (int k = 0; k < 3; k++) all[k] += much * (c >> k * 5 & 31);
+        sum += much;
+    }
+    for (int k = 0; k < 3; k++) common[k] = sum > 0 ? all[k] / sum : 0;
+}
+
+/* A pixel of the ground beside the field. far: 0 next to the field, 1 at the edge. */
+static u16 SidePixel(u16 c, float far, int x, int y)
+{
+    static const u8 dither[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}}; /* 32 shades show as bands */
+    float light = (10 - hwSides.dim) / 10.0f;
+    u16 result = 0;
+    for (int k = 0; k < 3; k++) {
+        float v = c >> k * 5 & 31;
+        if (hwSides.style == SIDES_FADE) v += (common[k] - v) * far * (2 - far);
+        if (hwSides.style == SIDES_COLOR) v = common[k] * (1 - far * 0.5f);
+        v *= light;
+        if (hwSides.style != SIDES_GROUND) v += (dither[y & 3][x & 3] + 0.5f) / 16;
+        result |= (v > 31 ? 31 : (int)v) << k * 5;
+    }
+    return result;
 }
 
 /* A line, `side` pixels wider on both sides of the field: x is 0 where the hardware's picture starts. */
@@ -133,7 +177,14 @@ static void DrawLine(int line, int *window_line, bool late, u8 last_scx, u8 last
                 : MapPixel(map, (x + regs[IO_SCX]) & 255, (line + regs[IO_SCY]) & 255, &attrs[x]);
         }
         out[x] = Color(bg_colors, attrs[x] & ATTR_PALETTE, color[x]);
-        if (mirrored && (x < 0 || (x >= FIELD_W && x < window_x))) out[x] = Shade(out[x]);
+        bool beside = side && (x < 0 || (x >= FIELD_W && x < window_x));
+        /* the ground of a boss's map is real, not mirrored: with the ground at the sides it stays as it is */
+        if (beside && (mirrored || hwSides.style != SIDES_GROUND))
+            out[x] = SidePixel(out[x], (x < 0 ? -x : x - FIELD_W + 1) / (float)side, x & 3, line);
+        else if (side && !beside && !map && x < FIELD_W) {
+            counted[(attrs[x] & ATTR_PALETTE) << 2 | color[x]]++;
+            counted_all++;
+        }
     }
     if (window) ++*window_line;
     if (!(lcdc & LCDC_SPRITES)) return;
@@ -163,6 +214,9 @@ static void DrawLine(int line, int *window_line, bool late, u8 last_scx, u8 last
     }
 }
 
+static struct { u8 scx, scy, last_scx, last_scy; bool late; } drawn[SCREEN_H]; /* how each line was */
+static bool warped;
+
 static void DrawFrame(u16 *pixels, int pitch, int side)
 {
     enum { STAT_LINE = 0x40, LINES = 154, STAT_WARP = 0x15ee };
@@ -171,22 +225,103 @@ static void DrawFrame(u16 *pixels, int pitch, int side)
         return;
     }
     int window_line = 0;
+    warped = false;
     for (int line = 0; line < LINES; line++) { /* the line effects go on below the screen */
         u8 scx = regs[IO_SCX], scy = regs[IO_SCY];
         regs[IO_LY] = line;
         bool effect = regs[IO_STAT] & STAT_LINE && regs[IO_LYC] == line, late = effect && hStatJump == STAT_WARP;
         if (effect) LineInterrupt();
+        warped |= late;
+        if (line < SCREEN_H) {
+            drawn[line].scx = regs[IO_SCX];
+            drawn[line].scy = regs[IO_SCY];
+            drawn[line].last_scx = scx;
+            drawn[line].last_scy = scy;
+            drawn[line].late = late;
+        }
         if (line < SCREEN_H) DrawLine(line, &window_line, late, scx, scy, side, pixels + line * pitch);
     }
 }
 
 void HwDrawFrame(u16 pixels[SCREEN_H][SCREEN_W]) { DrawFrame(pixels[0], SCREEN_W, 0); }
 
+/* The field's ground, without drawing it. */
+static void DrawGroundCount(void)
+{
+    memset(counted, 0, sizeof counted);
+    counted_all = 0;
+    for (int y = 0; y < SCREEN_H; y += 2)
+        for (int x = 0; x < FIELD_W; x += 2, counted_all++) {
+            u8 attrs;
+            int color = MapPixel(0, (x + regs[IO_SCX]) & 255, (y + regs[IO_SCY]) & 255, &attrs);
+            counted[(attrs & ATTR_PALETTE) << 2 | color]++;
+        }
+}
+
 int HwDrawWide(u16 pixels[SCREEN_H][WIDE_W], int side)
 {
     if (!HwInLevel()) side = 0;
+    if (side && hwSides.style != SIDES_GROUND) {
+        bool first = true; /* the level begins: what is common in its first frame, at once */
+        for (int i = 0; i < 32; i++) first &= !shares[i];
+        if (first) {
+            DrawGroundCount();
+            for (int i = 0; i < 32; i++) shares[i] = counted_all ? (float)counted[i] / counted_all : 0;
+        }
+        CountColors();
+        FindCommonColor();
+    } else if (!side) {
+        memset(shares, 0, sizeof shares);
+    }
     DrawFrame(pixels[0], WIDE_W, side);
     return SCREEN_W + side * 2;
+}
+
+void HwTopScroll(int *y, int *x)
+{
+    *y = drawn[0].scy;
+    *x = drawn[0].scx;
+}
+
+bool HwGroundIsOther(void) { return warped || regs[IO_LCDC] & LCDC_MAP; }
+
+bool HwDrawGround(u16 *out, int pitch, int side, int margin)
+{
+    const int map = !!(regs[IO_LCDC] & LCDC_MAP);
+    for (int row = -margin; row < SCREEN_H + margin; row++, out += pitch) {
+        const int line = row < 0 ? 0 : row < SCREEN_H ? row : SCREEN_H - 1, beyond = row - line;
+        const int scx = drawn[line].scx, scy = drawn[line].scy, y = (row + scy) & 255;
+        const bool mirrored = !map && IsMirrored(map, y);
+        u16 *to = out;
+        for (int x = -side - margin; x < FIELD_W + side + margin; x++, to++) {
+            u8 attrs;
+            int color, map_x = (x + scx) & 255;
+            if (map && side) color = BlastPixel(x + scx, y, &attrs);
+            else if (drawn[line].late && x >= 0 && x + (drawn[line].last_scx & 7) < LATE)
+                color = MapPixel(map, (x + drawn[line].last_scx) & 255, (line + beyond + drawn[line].last_scy) & 255, &attrs);
+            else color = MapPixel(map, mirrored && map_x >= GROUND_W ? 255 - map_x : map_x, y, &attrs);
+            if (color && attrs & ATTR_PRIORITY && regs[IO_LCDC] & LCDC_PRIORITY) return false;
+            *to = Color(bg_colors, attrs & ATTR_PALETTE, color);
+            if (side && (x < 0 || x >= FIELD_W) && (mirrored || hwSides.style != SIDES_GROUND)) {
+                float far = (x < 0 ? -x : x - FIELD_W + 1) / (float)side;
+                *to = SidePixel(*to, far < 1 ? far : 1, x & 3, row & 3);
+            }
+        }
+    }
+    return true;
+}
+
+int HwSpriteTile(const struct Sprite *s, u16 out[16][8])
+{
+    const int height = regs[IO_LCDC] & LCDC_TALL_SPRITES ? 16 : 8, tile = height == 16 ? s->tile & 0xfe : s->tile;
+    if (s->attrs & ATTR_PRIORITY && regs[IO_LCDC] & LCDC_PRIORITY) return 0;
+    for (int y = 0; y < height; y++)
+        for (int x = 0; x < 8; x++) {
+            int c = TilePixel(s->attrs & ATTR_BANK ? 1 : 0, tile * 16 + (s->attrs & ATTR_FLIP_Y ? height - 1 - y : y) * 2,
+                              s->attrs & ATTR_FLIP_X ? 7 - x : x);
+            out[y][x] = c ? Color(sprite_colors, s->attrs & ATTR_PALETTE, c) : HW_CLEAR;
+        }
+    return height;
 }
 
 /* ---- Sound ---- */

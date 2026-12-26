@@ -1,3 +1,4 @@
+#include "level.h"
 #include "objects.h"
 #include <string.h>
 
@@ -115,6 +116,12 @@ void QueueSprite(u8 y, u8 x, u8 sprite, u8 flags)
     s[3] = flags;
 }
 
+void QueueSpriteOf(u16 who, Big y, Big x, u8 sprite, u8 flags)
+{
+    moreSprites.owners[hSpriteQueueEnd / 4] = (struct SpriteOwner){who, y.lo, x.lo};
+    QueueSprite(y.hi, x.hi, sprite, flags);
+}
+
 static bool RunRoutine(Object *o)
 {
     return FindObjectRoutine(RomWord(o->routine))(o);
@@ -139,7 +146,7 @@ void UpdateObjects(void)
             continue;
         }
         MoveObject(o);
-        QueueSprite(o->y.hi, o->x.hi, o->sprite, 0);
+        QueueSpriteOf(AddressOf(o), o->y, o->x, o->sprite, 0);
     }
 
     for (int i = 0; i < OBJECT_LISTS; i++) {
@@ -157,7 +164,7 @@ void UpdateObjects(void)
                 o->hitFlash--;
                 flags = 7;
             }
-            QueueSprite(o->y.hi, o->x.hi, o->sprite, flags);
+            QueueSpriteOf(AddressOf(o), o->y, o->x, o->sprite, flags);
         }
     }
 

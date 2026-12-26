@@ -54,6 +54,7 @@ extern struct Fixes {
     bool items;    /* six items at once don't break their list */
     bool shipHits; /* all that touches the ship hits it, and only that */
     bool bomb;     /* the bomb hits every enemy in its blast, once */
+    bool menuFlash; /* the title's menu gets its colors and its letters in the same frame */
 } fixes;
 
 static inline Object *NextObject(const Object *o) { return ObjectAt(GetBig(&o->next)); }
@@ -88,6 +89,7 @@ void FreeBossObject(void);
 void KillEnemy(Object *o);
 void UpdateObjects(void);
 void QueueSprite(u8 y, u8 x, u8 sprite, u8 flags);
+void QueueSpriteOf(u16 who, Big y, Big x, u8 sprite, u8 flags); /* the same, and moreSprites knows whose it is */
 
 /* spawn.c */
 void SpawnEnemy(u8 type, u8 x, u8 y, u8 param);

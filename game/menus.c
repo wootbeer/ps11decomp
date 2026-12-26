@@ -1,5 +1,6 @@
 /* The title, the options, the password. */
 #include "level.h"
+#include "objects.h"
 #include <string.h>
 
 /* wMenuItem, and what DrawMenu shows: a picture of the lower half of the screen for each. */
@@ -24,7 +25,14 @@ void DrawMenu(u8 menu)
 {
     enum { DIGITS = 0x7a };
     LoadMenuMap(ROM_TITLE_ATTRS, ROM_MENU_ATTRS, menu);
-    ShowBuffer(1);
+    static u8 attrs[0x400];
+    if (fixes.menuFlash) {
+        memcpy(attrs, wScreenBuffer, sizeof attrs);
+        WaitVBlank();
+        UpdateWarp();
+    } else {
+        ShowBuffer(1); /* the colors, a frame before the letters: they flash */
+    }
     LoadMenuMap(ROM_TITLE_MAP, ROM_MENU_MAPS, menu);
     if (menu >= ITEM_SONG && menu != MENU_PASSWORD) {
         wScreenBuffer[0x1ad] = DIGITS + wStartLives;
@@ -32,6 +40,7 @@ void DrawMenu(u8 menu)
         wScreenBuffer[0x190] = DIGITS + (wSongChoice & 15);
     }
     ShowBuffer(0);
+    if (fixes.menuFlash) CopyBlocks(1, 0x9800, attrs, 64);
 }
 
 static void ChooseItem(u8 item)
