@@ -10,3 +10,5 @@ The first release.
   ships, armor or bombs, rumble, your own buttons
 - Widescreen levels, a tall picture for upright screens, LCD and scanline filters, sprites without the flicker
 - Fixes of the original's bugs, each with a switch
+- Portable: settings, saved games and the ROM stay in the program's folder
+- Command line options for the settings, a level or a saved game to start with

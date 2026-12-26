@@ -27,6 +27,9 @@ Get the latest version from [Releases](https://github.com/wootbeer/ps11decomp/re
 - **Android**: install the APK. [Obtainium](https://github.com/ImranR98/Obtainium) can keep it updated: add
   `https://github.com/wootbeer/ps11decomp`
 
+Settings, saved games and the ROM stay in the program's folder (`portable.txt`), so it can go on a USB stick or be moved. On
+Android they are in the app. [COMMAND_LINE.md](COMMAND_LINE.md) has the details, and the options for shortcuts and frontends.
+
 ## Game Files
 You need the ROM of your own copy:
 
@@ -80,6 +83,7 @@ In the menu, which stops the game. Without them the game plays exactly as the or
 See [BUILDING.md](BUILDING.md).
 
 ## Docs
+- [COMMAND_LINE.md](COMMAND_LINE.md): options, and where things are kept
 - [docs/PLAN.md](docs/PLAN.md): the road map
 - [docs/NOTES.md](docs/NOTES.md): how the game works
 - [docs/RELEASING.md](docs/RELEASING.md): how a release is made

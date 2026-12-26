@@ -33,7 +33,7 @@ jobs:
       - name: Package
         run: |
           mkdir -p dist
-          cp -r build/port/ProjectS11 README.md CHANGELOG.md COPYING licenses dist/
+          cp -r build/port/ProjectS11 README.md COMMAND_LINE.md CHANGELOG.md COPYING licenses dist/
           tar -C dist -czf ProjectS11-linux.tar.gz .
       - uses: actions/upload-artifact@v4
         with:
@@ -52,7 +52,7 @@ jobs:
           cmake --build build/port -j4
           x86_64-w64-mingw32-strip build/port/ProjectS11.exe
           mkdir -p dist
-          cp -r build/port/ProjectS11.exe README.md CHANGELOG.md COPYING licenses dist/
+          cp -r build/port/ProjectS11.exe README.md COMMAND_LINE.md CHANGELOG.md COPYING licenses dist/
       - uses: actions/upload-artifact@v4
         with:
           name: ps11-windows
@@ -72,6 +72,16 @@ jobs:
         run: |
           code=0; SDL_RENDER_DRIVER=software build/port/Release/ProjectS11.exe --test-frames 5 || code=$?
           [ $code = 2 ]
+      - name: The command line, and that it is portable
+        shell: bash
+        run: |
+          cd build/port/Release
+          ./ProjectS11.exe --version | grep "$(head -n 1 ../../../VERSION)"
+          ./ProjectS11.exe --list-settings --wide --filter=smooth | tee list.txt
+          grep -E '^--wide +on' list.txt
+          grep -E '^--filter +smooth' list.txt
+          grep 'Kept in: .*Release' list.txt
+          [ -f portable.txt ]
 
   android:
     runs-on: ubuntu-latest

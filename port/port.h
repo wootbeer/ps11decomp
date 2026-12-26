@@ -34,6 +34,21 @@ extern struct Settings {
 } settings;
 void LoadSettings(void);
 void SaveSettings(void);
+enum { SET_DONE, SET_NO_SUCH, SET_BAD_VALUE };
+int SetSetting(const char *name, const char *value); /* as the player writes it; no value turns it on */
+void ListSettings(char *text, size_t size);
+
+/* ---- options.c: the command line ---- */
+enum { SAY_NOTHING, SAY_HELP, SAY_VERSION, SAY_SETTINGS };
+extern struct Options {
+    const char *rom, *data;             /* NULL: not given */
+    int level, load, say;               /* level 1 to 8, load a slot; 0 and -1 for none */
+    char problem[64];                   /* to tell the player */
+} options;
+/* For tests: runs without waiting, takes the buttons from a file, saves pictures. */
+extern struct Test { long frames, frame, state, rewind; const char *keys, *pictures, *sound; bool settings; } test;
+void ReadOptions(int argc, char **argv, bool with_settings); /* once before the settings are loaded, once after */
+bool SayAndQuit(void);                  /* it was only asked for text */
 
 /* ---- input.c ---- */
 /* What a button can do: the Game Boy's (KEY_*, the low 8 bits), then the port's own. */
