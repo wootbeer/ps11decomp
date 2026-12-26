@@ -4,6 +4,8 @@ gamefiles/
 *.[Gg][Bb]
 *.sav
 *.state
+*.7z
+*.rar
 *.zip
 
 # the game's assembly: made from your ROM by tools/build.py, never committed
@@ -11,6 +13,8 @@ decomp/*.asm
 
 # pictures and traces the test rig makes
 *.ppm
+*.bmp
+*.wav
 *.trc
 screenshots/
 
@@ -26,6 +30,13 @@ android/build/
 *.apk
 *.keystore
 *.jks
+*.p12
+
+# what the port keeps beside itself
+portable.txt
+settings.txt
+log.txt
+log-before.txt
 
 # editors
 .vs/

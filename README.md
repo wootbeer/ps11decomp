@@ -1,34 +1,29 @@
 # Project S-11 Decomp and Port
 
-A decomp of **Project S-11** (Paragon 5 / Sunsoft, 2001, Game Boy Color) into readable C, and a native
-port for Windows, Linux, the Steam Deck and Android on SDL3.
+A decomp of **Project S-11** (Paragon 5 / Sunsoft, 2001, Game Boy Color) into readable C, and a native port for Windows,
+Linux, the Steam Deck and Android on SDL3.
 
-Unofficial fan project, not affiliated with the rights holders. **No game files are included.** You need
-your own copy of the game.
+Unofficial fan project, not affiliated with the rights holders. **No game files are included.** You need your own copy of
+the game.
 
-## Status
-The whole game plays, as the original did, with modern features to turn on if you like. What is left is in
-[docs/PLAN.md](docs/PLAN.md).
-
-- [x] The whole ROM builds from assembly back to the original, byte for byte (SHA-1 match)
-- [x] The whole game as readable C, checked against the original: played side by side for 150,000 frames, all of
-      memory is the same in every one
-- [x] The SDL3 port for Windows, Linux, the Steam Deck and Android. New: not yet tried on many machines
-- [x] Modern features, off by default
+- **Plays as the original did**, checked against it frame by frame. Everything new is a switch in the menu
+- **Widescreen, smooth motion, saved games, rewind, touch and mouse control**, and [more](#features)
+- **Byte-exact decomp**: the assembly made from your ROM builds back to the same ROM
 
 ## Download
-Get the latest version from [Releases](https://github.com/wootbeer/ps11decomp/releases) (none yet: until then, a build from
-[Actions](https://github.com/wootbeer/ps11decomp/actions)). What changed is in [CHANGELOG.md](CHANGELOG.md).
+Get the latest version from [Releases](https://github.com/wootbeer/ps11decomp/releases). What is new is in
+[CHANGELOG.md](CHANGELOG.md). There is nothing else to install.
 
-- **Windows**: the `windows-x64` download. Extract it and start `ProjectS11.exe`
-- **Linux**: the `linux-x64` download, the same way. It needs nothing installed
-- **Steam Deck**: the `linux-x64` download. In Desktop Mode, extract it and add `ProjectS11` to Steam with "Add a Non-Steam
-  Game". No Proton is needed. Start it once in Desktop Mode to choose the ROM, or put the ROM in `gamefiles` first
-- **Android**: install the APK. [Obtainium](https://github.com/ImranR98/Obtainium) can keep it updated: add
+- **Windows** (10 or newer, 64-bit): extract the `windows-x64` zip and start `ProjectS11.exe`. If Windows says it doesn't
+  know the program, choose "More info", then "Run anyway"
+- **Linux** (64-bit, from about 2020 on): extract the `linux-x64` download and start `ProjectS11`
+- **Steam Deck**: in Desktop Mode, extract the `linux-x64` download and add `ProjectS11` to Steam with "Add a Non-Steam
+  Game". No Proton is needed. Start it once there to choose the ROM, or put the ROM in `gamefiles` first
+- **Android** (5.0 or newer): install the APK. [Obtainium](https://github.com/ImranR98/Obtainium) can keep it updated: add
   `https://github.com/wootbeer/ps11decomp`
 
-Settings, saved games and the ROM stay in the program's folder (`portable.txt`), so it can go on a USB stick or be moved. On
-Android they are in the app. [COMMAND_LINE.md](COMMAND_LINE.md) has the details, and the options for shortcuts and frontends.
+On Windows and Linux everything stays in the program's folder: settings, saved games and the ROM. To update, extract the
+new version over the old one.
 
 ## Game Files
 You need the ROM of your own copy:
@@ -37,7 +32,7 @@ You need the ROM of your own copy:
 |---|---|
 | Project S-11 (USA) | `cbedd34a0c6a2f4e58d05f0bb6d54f7cbcda815c` |
 
-The program asks for it at the first start: choose the file or its zip, or drop it on the window. Or put it in a
+The program asks for it at the first start: choose the file or its zip, or drop it on the window. Or put it in the
 `gamefiles` folder beside the program. On Android the app asks for the file, a zip, or a folder to search.
 
 ## Controls
@@ -48,61 +43,67 @@ The program asks for it at the first start: choose the file or its zip, or drop 
 | A | Bomb | X, K | B, Y (east, north) |
 | Start | Pause | Enter | Start |
 | Select | | Right Shift, Backspace, Tab | Back |
-| (port) Menu | | Esc, F1 | Select + Start |
-| (port) Rewind | | R | Left trigger |
-| (port) Fast forward | | F | Right trigger |
-| (port) Quick save, quick load | | F5, F9 | |
+| | **The port's menu** | Esc, F1 | Select + Start |
+| | Rewind (turn it on first) | R | Left trigger |
+| | Fast forward (turn it on first) | F | Right trigger |
+| | Quick save, quick load | F5, F9 | |
+| | Full screen | F11, Alt+Enter | |
 
-Outside the levels the gamepad's A and B change places, so that A (south) chooses.
+The keyboard's and gamepad's buttons can be changed in the menu.
 
-With **Mouse steers the ship** on (in the menu under Gameplay), the ship flies to the pointer at its usual speed; the left
-button fires, the right one drops a bomb, the middle one opens the menu. In the game's own menus the wheel moves, left
-chooses and right goes back. **Faster than the original** has the ship keep up with the pointer; that is easier. The port's menu always takes the mouse.
+- **Touch**: a stick appears under your left thumb; the buttons are on the right, the menu at the edge. **Touch buttons** in
+  the menu changes their size, look, side and height
+- **Mouse**: turn on **Mouse steers the ship** under Gameplay. The ship flies to the pointer; left fires, right drops a
+  bomb, middle opens the menu. In the game's own menus the wheel moves, left chooses, right goes back
 
-The keyboard's and gamepad's buttons can be changed in the menu. F11 or Alt+Enter: full screen. On a touch screen, a stick appears under your
-left thumb, the buttons on the right and the menu at the edge; **Touch buttons** in the menu changes their size, look, side and height,
-or turns them off.
+## Features
+All in the menu, and off unless it says otherwise.
 
-## Modern Features
-In the menu, which stops the game. Without them the game plays exactly as the original did.
+**Picture**
+- **Widescreen** levels, up to 16:9: more ground, and what flies there. The ship stays in the original's field. The sides can
+  show the ground, fade into the level's color or be that color, as dark as you like
+- **Smooth motion**: the ground and all on it move evenly, with as many pictures a second as your screen shows. The game's
+  speed stays the same
+- **Tall picture** for upright phones and monitors (tate), and a turned picture
+- Filters: LCD grid, scanlines, soft, rounded pixels; the colors of the Game Boy Color's screen
+- All sprites at once, without the flicker
+- Whole pixels or as large as it fits, full screen, a frame rate counter
 
-- **Save and load**: four places, at any moment in a level. The game also keeps where you were when you quit
-- **Rewind** and **fast forward**, held down. Turn them on under Play first
+**Playing**
+- **Save and load**, four places, at any moment in a level. The game also keeps where you were when you quit
+- **Rewind** and **fast forward**
 - **Choose a level**, with 3 to 5 ships in reserve
-- **Smooth motion**: the original's ground moves in jumps of a pixel, which shakes on a large screen. Here it and everything
-  on it move evenly, with as many pictures a second as your screen shows. The game's own speed and rules stay the same
-- **Widescreen**, up to 16:9. In levels: more ground and what flies there on both sides of the field. The game is the same:
-  the ship stays in the field, but you see what comes from the sides sooner. Choose what is there (the ground, a fade into
-  the level's most common color, or that color) and how dark it is
-- **Tall picture** for a phone held upright or a monitor on its side (tate): the field takes the whole width, with the
-  status bar under it and the touch buttons below. **Turn the picture** left or right if the system doesn't do it, and
-  the gamepad with it if it is part of the screen, as on a Steam Deck
-- **Picture**: whole pixels or as large as it fits; LCD grid, scanlines or smooth; the colors of the Game Boy Color's
-  own screen; rounded pixels; all sprites at once, without the flicker
-- **Sound**: volumes for music and effects, a softer tone, bass and treble
-- **Gameplay**: mouse control, rapid fire, endless ships, armor or bombs, rumble (gamepad, or the phone itself)
-- **A pause** when you go to another window or app, or the gamepad goes away. The one thing that is on by default
-- **Fixes of the original's bugs**, each with its own switch: the hang with six items, the bomb that spares some enemies,
-  the title menu's flash, and what hits the ship (harder: the original counts one hit a frame of each kind)
-- **Best score**, kept from levels played without the endless options
+- Rapid fire, endless ships, armor or bombs
+- Mouse control, at the ship's own speed or faster
+- Rumble on gamepads and phones
+- A pause when you switch away or the gamepad goes away (on by default)
+- The best score, from levels played without the endless options
+
+**Sound**
+- Volumes for music and effects, a softer tone, bass and treble
+
+**Fixes of the original's bugs**, each with its own switch: see [CHANGELOG.md](CHANGELOG.md)
+
+Every setting is also a [command line option](COMMAND_LINE.md), for shortcuts and frontends.
 
 ## If Something Goes Wrong
-On Android, hold the app's icon and choose **Share a log**, then the app to send it with. The page that asks for the ROM has a
-button for it too. On Windows and Linux, send `log.txt` from the game's folder, and `log-before.txt` if it crashed: that is
-the start before. [Where they are](COMMAND_LINE.md#where-things-are-kept).
+Open an [issue](https://github.com/wootbeer/ps11decomp/issues) and add the log:
+- **Android**: hold the app's icon and choose **Share a log**. The page that asks for the ROM has a button for it too
+- **Windows, Linux**: `log.txt` in the program's folder. After a crash and a new start, `log-before.txt`
 
-The log says which device or system it is, the settings, and what the game did. On Android it also has how the app ended
-before, and the system's messages about this app alone. It is only text, has no ROM or saved games in it, and goes nowhere unless you send it.
+The log is text: your device or system, the settings, what the game did and, on Android, the system's messages about this app.
+It has no ROM and no saved games in it, and goes nowhere unless you send it.
 
-## Building
-See [BUILDING.md](BUILDING.md).
+## The Decomp
+- [x] The whole ROM builds from assembly back to the original, byte for byte
+- [x] The whole game as readable C, played side by side with the original for 150,000 frames: all of memory is the same in
+      every one
 
-## Docs
-- [COMMAND_LINE.md](COMMAND_LINE.md): options, and where things are kept
-- [docs/PLAN.md](docs/PLAN.md): the road map
-- [docs/NOTES.md](docs/NOTES.md): how the game works
-- [docs/RELEASING.md](docs/RELEASING.md): how a release is made
+[BUILDING.md](BUILDING.md) says how to build the port, the ROM and the tests. [docs/NOTES.md](docs/NOTES.md) says how the game
+works, [docs/PLAN.md](docs/PLAN.md) what was done and what is left, and [docs/RELEASING.md](docs/RELEASING.md) how a release is
+made.
 
 ## License
-The project's own code is GPL-3.0; see [COPYING](COPYING). The game itself remains the property of its rights
-holders.
+The project's own code is free software under the GPL-3.0: see [COPYING](COPYING). SDL and the other parts it contains have
+their own licenses, in [licenses](licenses). Project S-11 itself remains the property of its rights holders; nothing here
+gives you a right to it.

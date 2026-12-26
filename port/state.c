@@ -1,8 +1,5 @@
-/* Keeping the game and going back to it.
- *
- * All of the game is in its memory and the hardware's registers, and at a LevelFrame no C function is
- * half-way through anything. So a copy taken there can be gone on with later, exactly. Between levels
- * there is nothing to keep: the latest copy is then of the level that was played. */
+/* Saved games and rewind. At a LevelFrame all of the game is in its memory and the hardware's registers, so a copy
+ * taken there can be gone on with later. Only in levels. */
 #include "port.h"
 #include "hw.h"
 #include <stddef.h>
@@ -131,10 +128,9 @@ static const char mark[8] = "PS11SAVE";
 
 static char *SlotPath(int slot)
 {
-    char *path;
-    if (slot == LAST_SLOT) SDL_asprintf(&path, "%slast.state", PortFolder());
-    else SDL_asprintf(&path, "%ssave%d.state", PortFolder(), slot);
-    return path;
+    char name[16];
+    SDL_snprintf(name, sizeof name, "save%d.state", slot);
+    return PortFile(slot == LAST_SLOT ? "last.state" : name);
 }
 
 bool SaveSlot(int slot)

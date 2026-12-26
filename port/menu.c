@@ -1,5 +1,4 @@
-/* The port's menu, over the game while it stands still. Each page is a function that lists its rows, both to
- * draw them and to act on what was pressed. */
+/* The port's menu. Each page is a function that lists its rows, both to draw them and to act on what was pressed. */
 #include "port.h"
 #include "../game/level.h"
 #include <string.h>
@@ -7,7 +6,7 @@
 enum { WIDTH = 40, HEIGHT = 22, LETTER = 8, ROW = 11 }; /* of the text */
 
 typedef void Page(void);
-static Page Top, Saves, Levels, Picture, Sound, Play, Fixes, Buttons, Touch;
+static Page Top, Saves, Levels, Picture, Sound, Play, Fixes, Buttons, Touch, About;
 
 static SDL_Renderer *renderer;
 static Page *page;
@@ -115,8 +114,29 @@ static void Top(void)
     if (Row("Gameplay", NULL)) Go(Play);
     if (Row("Buttons", NULL)) Go(Buttons);
     if (HasTouch() && Row("Touch buttons", NULL)) Go(Touch);
+    if (Row("About", NULL)) Go(About);
     if (Row("Back to the title", NULL)) Finish(MENU_START_OVER);
     if (Row("Quit", NULL)) Finish(MENU_QUIT);
+}
+
+static void Link(const char *label, const char *address)
+{
+    if (!Row(label, NULL)) return;
+    message = SDL_OpenURL(address) ? "Opened in your browser." : "No browser opens here.";
+}
+
+static void About(void)
+{
+    static const char *const lines[] = {
+        "Fan-made decomp and port: wootbeer.", "", "The original game (2001, Game Boy",
+        "Color): Paragon 5 and Sunsoft.", "Not affiliated with either.", "",
+        "Made with SDL (libsdl.org).", "Free software: GPL-3.0, no warranty."
+    };
+    Link("github.com/wootbeer", "https://github.com/wootbeer");
+    Link("This port's page, and its source", "https://github.com/wootbeer/ps11decomp");
+    BackRow();
+    for (int i = 0; drawing && i < (int)SDL_arraysize(lines); i++)
+        Letters(2 * LETTER, RowY(rows + 1) + i * (LETTER + 2), lines[i], 0x9aa6c0);
 }
 
 static char slot_text[SLOTS][64];
@@ -335,7 +355,8 @@ static void Draw(void)
 {
     static const struct { Page *page; const char *title; } titles[] = {
         {Top, "PROJECT S-11"}, {Saves, "SAVE AND LOAD"}, {Levels, "CHOOSE A LEVEL"}, {Picture, "PICTURE"},
-        {Sound, "SOUND"}, {Play, "GAMEPLAY"}, {Fixes, "FIXES"}, {Buttons, "BUTTONS"}, {Touch, "TOUCH BUTTONS"}
+        {Sound, "SOUND"}, {Play, "GAMEPLAY"}, {Fixes, "FIXES"}, {Buttons, "BUTTONS"}, {Touch, "TOUCH BUTTONS"},
+        {About, "ABOUT"}
     };
     int w, h;
     Measure();
@@ -365,7 +386,7 @@ static void Draw(void)
         Letters((WIDTH - 2 - (float)SDL_strlen(best)) * LETTER, LETTER, best, 0x9aa6c0);
     }
     if (page == Buttons) Letters((WIDTH - 2 - 25) * LETTER, LETTER, "Keyboard      Gamepad", 0x6a7690);
-    if (page == Top) Letters(2 * LETTER, (height - 1.3f) * LETTER, "Version " PORT_VERSION, 0x6a7690);
+    if (page == Top || (page == About && !message)) Letters(2 * LETTER, (height - 1.3f) * LETTER, "Version " PORT_VERSION, 0x6a7690);
     drawing = true;
     rows = 0;
     page();
@@ -567,6 +588,8 @@ int RunMenu(SDL_Window *window, SDL_Renderer *r, int *level)
     ReleaseTouch();
     while (!done) {
         Draw();
+        int w, h;
+        SDL_GetWindowSize(window, &w, &h);
         SDL_Event e;
         while (!done && SDL_PollEvent(&e)) {
             switch (e.type) {
@@ -582,20 +605,14 @@ int RunMenu(SDL_Window *window, SDL_Renderer *r, int *level)
             case SDL_EVENT_MOUSE_WHEEL:
                 if (e.wheel.y && waiting_for < 0) Move(e.wheel.y > 0 ? -1 : 1);
                 break;
-            case SDL_EVENT_MOUSE_MOTION: {
-                int w, h;
-                SDL_GetWindowSize(window, &w, &h);
+            case SDL_EVENT_MOUSE_MOTION:
                 Hover(e.motion.x / w, e.motion.y / h);
                 break;
-            }
             case SDL_EVENT_MOUSE_BUTTON_DOWN: case SDL_EVENT_FINGER_DOWN: pointer_down = true; break;
-            case SDL_EVENT_MOUSE_BUTTON_UP: {
-                int w, h;
-                SDL_GetWindowSize(window, &w, &h);
+            case SDL_EVENT_MOUSE_BUTTON_UP:
                 if (e.button.button == SDL_BUTTON_LEFT || waiting_for >= 0) Pointer(e.button.x / w, e.button.y / h);
                 else if (pointer_down) back = e.button.button == SDL_BUTTON_RIGHT;
                 break;
-            }
             case SDL_EVENT_FINGER_UP:
                 Pointer(e.tfinger.x, e.tfinger.y);
                 break;

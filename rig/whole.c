@@ -1,11 +1,6 @@
-/* Runs the whole game in C in step with the original.
- *
- * The C starts from the original's memory at Main and then runs on its own. Each time the original
- * waits for the next frame, so does the C; there all of memory must be the same, and then the
- * picture the C's display code (port/hw.c) draws is compared with the emulator's. The C only gets
- * the buttons, the timer and the count of frames from the original: that one also counts the frames
- * in which the original was too slow.
- */
+/* Runs the whole game in C in step with the original. At each wait for the next frame all of memory must be the same;
+ * then the picture of port/hw.c is compared with the emulator's. The C gets only the buttons, the timer and the count
+ * of frames from the original, which also counts those it was too slow for. */
 #include "check.h"
 #include "../game/level.h"
 #include "../port/hw.h"

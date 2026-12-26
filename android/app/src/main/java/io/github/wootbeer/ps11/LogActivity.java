@@ -27,9 +27,8 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.Locale;
 
-/** The launcher shortcut "Share a log": puts what the game wrote (port/log.c) and what Android knows of its last ends
- *  in one text, and offers it to other apps. Nothing is sent before the player chooses one. It has a process and a task
- *  of its own, so it works while the game hangs, and doesn't end a game that waits in the background. */
+/** The launcher shortcut "Share a log": what the game wrote (port/log.c) and why Android says it ended, as one text.
+ *  In a process and a task of its own, so it works while the game hangs and doesn't end one in the background. */
 public class LogActivity extends Activity {
     private static final int MOST_LINES = 400;
 

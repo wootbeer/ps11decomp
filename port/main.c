@@ -1,8 +1,5 @@
-/* Project S-11 on SDL3: the window, the buttons, the sound's output, and the game's frames.
- *
- * The game runs as it did: from one WaitFrame to the next. Here that shows the picture, plays the
- * frame's sound, reads the buttons and waits until the next frame is due.
- */
+/* Project S-11 on SDL3. The game runs from one WaitFrame to the next: that shows the picture, plays the frame's
+ * sound, reads the buttons and waits until the next frame is due. */
 #include "port.h"
 #include "hw.h"
 #include "../game/level.h"
@@ -103,7 +100,7 @@ static u8 Buttons(void)
     return keys;
 }
 
-static void HandleEvent(const SDL_Event *e)
+void HandleEvent(const SDL_Event *e)
 {
     InputEvent(e);
     switch (e->type) {
@@ -230,109 +227,6 @@ void TryVolume(float of)
     SDL_ResumeAudioStreamDevice(audio);
 }
 
-/* A frame's time on this screen, and whether each of the screen's own is one of the game's. A screen of 60 Hz or a
- * multiple gets the game's pace changed a little to fit; the others show each frame at their next chance. */
-static Uint64 FrameTime(float hz, bool *each)
-{
-    int times = SDL_max(1, (int)(hz / (float)FRAMES_A_SECOND + 0.5f));
-    bool fits = hz / times > 59 && hz / times < 60.5f;
-    *each = fits && times == 1;
-    return (Uint64)(1000000000 / (fits ? hz / times : FRAMES_A_SECOND));
-}
-
-static Uint64 next; /* when the next frame of the game is due */
-
-/* Waits for the screen, or not; a slower one would hold the game back. */
-static bool SetVSync(float hz)
-{
-    static int vsync = -1;
-    int want = hz > 59 && !test.refresh, on = 0;
-    if (want != vsync) {
-        if (!SDL_SetRenderVSync(renderer, want)) SDL_SetRenderVSync(renderer, 0);
-        vsync = want;
-    }
-    SDL_GetRenderVSync(renderer, &on);
-    return on;
-}
-
-static float ScreenHz(void)
-{
-    if (test.refresh) return test.refresh;
-    const SDL_DisplayMode *mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
-    return mode ? mode->refresh_rate : 0;
-}
-
-static void WaitForNextFrame(void)
-{
-    bool each;
-    const float hz = ScreenHz();
-    const Uint64 frame = FrameTime(hz, &each);
-    bool on = SetVSync(hz);
-    Uint64 now = SDL_GetTicksNS();
-    if (on && each) next = SDL_max(next + frame / 2, now); /* only holds back a screen that doesn't wait: hidden windows */
-    else {
-        next += frame;
-        if (now > next + frame * 4 || next > now + frame * 2) next = now;
-    }
-    if (next > now) SDL_DelayPrecise(next - now);
-}
-
-/* Smooth motion: a picture for each time the screen shows one while the frame lasts, each of what is in its place at
- * that moment; then on to the next frame. */
-static void ShowFrameSmoothly(void)
-{
-    bool each;
-    const float hz = ScreenHz() > 1 ? ScreenHz() : 60;
-    const Uint64 frame = FrameTime(hz, &each), turn = (Uint64)(1000000000 / hz);
-    const int times = (int)((frame + turn / 2) / turn);
-    const bool fits = times && SDL_fabs((double)frame / turn - times) < 0.01;
-    if (test.frames) {
-        for (int i = 1; i <= SDL_max(times, 1); i++) ShowNow((float)i / SDL_max(times, 1));
-        return;
-    }
-    const bool on = SetVSync(hz);
-    Uint64 now = SDL_GetTicksNS();
-    static Uint64 last; /* when the screen took the latest picture */
-    if (on && fits) { /* the screen's pace is the game's */
-        const Uint64 start = now;
-        for (int i = 1; i <= times; i++) {
-            /* too slow for all of them: the game's speed comes first */
-            if (i > 1 && SDL_GetTicksNS() - start > (i - 1) * turn + turn * 3 / 4) break;
-            ShowNow((float)i / times);
-        }
-        last = SDL_GetTicksNS();
-        next = SDL_max(next + frame / 2, last); /* as WaitForNextFrame */
-        if (next > last) SDL_DelayPrecise(next - last);
-        return;
-    }
-    if (now > next + frame * 4 || next > now + frame * 2) next = now;
-    const Uint64 start = next, end = start + frame;
-    if (!on) { /* our own clock, which goes on from frame to frame */
-        static Uint64 due;
-        if (due < start || due > end + turn) due = start;
-        for (; due < end; due += turn) {
-            now = SDL_GetTicksNS();
-            if (now > due + turn) continue; /* too slow for all of them */
-            if (due > now) SDL_DelayPrecise(due - now);
-            ShowNow((float)(due - start) / frame);
-        }
-    }
-    for (int i = 0; on && i < 16; i++) {
-        now = SDL_GetTicksNS();
-        Uint64 at = now;
-        if (last && now - last < turn * 4) /* the next time the screen takes one */
-            for (at = last + turn; at < now; at += turn) {}
-        if (at > end && !(i == 0 && now - last > frame * 3)) break; /* the next frame's */
-        ShowNow(at <= start ? 0 : SDL_min(1, (float)(at - start) / frame));
-        last = SDL_GetTicksNS();
-    }
-    next = end;
-    now = SDL_GetTicksNS();
-    /* with the screen's pace the next frame is made at once, but never more than one ahead */
-    const Uint64 until = on ? start : end;
-    if (until > now) SDL_DelayPrecise(until - now);
-}
-
 /* Goes back as long as the button is held, then plays on from there. */
 static void Rewind(void)
 {
@@ -436,8 +330,8 @@ static void QuickLoad(void)
     longjmp(start, START_RESUME);
 }
 
-/* Select + Start opens the menu, but nobody presses both in the same frame. With Start first the game would pause, or
- * begin, before the menu is there: so a gamepad's Start waits a moment for Select. One let go before that still counts. */
+/* Select + Start opens the menu. A gamepad's Start waits a moment for Select, or the game would pause first; one let
+ * go before that still counts. */
 static int start_waited;
 
 static unsigned HoldStart(unsigned down)
@@ -470,7 +364,7 @@ void WaitFrame(void)
         MakePicture();
         SaveTestPicture();
         smooth = SmoothReady() && !(settings.fast_forward && actions & ACTION_FAST);
-        if (smooth) ShowFrameSmoothly();
+        if (smooth) ShowFrameSmoothly(ShowNow);
         else ShowNow(1);
     } else {
         MakePicture(); /* the line effects are part of the game */
@@ -538,85 +432,6 @@ void LevelFrame(bool playing)
 
 /* ---- Start ---- */
 
-static char *chosen; /* by the file dialog, which may answer on another thread */
-static bool no_dialog;
-static SDL_AtomicInt dialog_done;
-
-static void SDLCALL Chosen(void *data, const char *const *files, int filter)
-{
-    (void)data;
-    (void)filter;
-    no_dialog = !files;
-    chosen = files && files[0] ? SDL_strdup(files[0]) : NULL;
-    SDL_SetAtomicInt(&dialog_done, 1);
-}
-
-static void Text(float y, const char *text)
-{
-    int w, h;
-    SDL_GetCurrentRenderOutputSize(renderer, &w, &h);
-    float scale = SDL_max(1, SDL_floorf(w / 440.0f));
-    size_t line = (size_t)(w / scale / 8) - 2;
-    SDL_SetRenderScale(renderer, scale, scale);
-    for (size_t n = SDL_strlen(text); n; y += 12) { /* cut long folder names */
-        size_t len = SDL_min(n, line);
-        SDL_RenderDebugTextFormat(renderer, (w / scale - 8 * len) / 2, h / scale * 0.25f + y, "%.*s", (int)len, text);
-        text += len;
-        n -= len;
-    }
-    SDL_SetRenderScale(renderer, 1, 1);
-}
-
-/* Until the player gives the right ROM. */
-static u8 *AskForRom(void)
-{
-    static const SDL_DialogFileFilter filters[] = {{"Game Boy Color ROM", "gbc;gb;zip"}, {"All files", "*"}};
-    const char *problem = NULL;
-    for (;;) {
-        bool ask = false;
-        SDL_Event e;
-        while (SDL_PollEvent(&e)) {
-            HandleEvent(&e);
-            if (e.type == SDL_EVENT_WINDOW_FOCUS_GAINED) { /* it may be in the folder now */
-                u8 *rom = FindRom();
-                if (rom) return rom;
-            }
-            if (e.type == SDL_EVENT_DROP_FILE) {
-                chosen = SDL_strdup(e.drop.data);
-                SDL_SetAtomicInt(&dialog_done, 1);
-            }
-            ask |= (e.type == SDL_EVENT_KEY_DOWN && !e.key.mod && e.key.scancode != SDL_SCANCODE_ESCAPE && e.key.scancode != SDL_SCANCODE_F11 && e.key.scancode != SDL_SCANCODE_AC_BACK)
-                || e.type == SDL_EVENT_MOUSE_BUTTON_UP || e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN;
-        }
-        if (ask) SDL_ShowOpenFileDialog(Chosen, NULL, window, filters, SDL_arraysize(filters), NULL, false);
-        if (SDL_SetAtomicInt(&dialog_done, 0)) {
-            u8 *rom = chosen ? LoadRom(chosen) : FindRom();
-            if (rom) {
-                KeepRom(rom);
-                return rom;
-            }
-            if (no_dialog) problem = "No window to choose a file with opens here. Please use the folder.";
-            if (chosen) problem = "That isn't Project S-11 (USA, Game Boy Color).";
-            SDL_free(chosen);
-            chosen = NULL;
-        }
-        StartScreen();
-        SDL_SetRenderDrawColor(renderer, 16, 20, 32, 255);
-        SDL_RenderClear(renderer);
-        SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
-        Text(0, "PROJECT S-11");
-        Text(30, "The game doesn't come with this program.");
-        Text(42, "You need the ROM of your own copy.");
-        Text(66, "Press a key or button to choose it, or drop it here,");
-        Text(78, "or put it in this folder:");
-        Text(90, RomFolder());
-        SDL_SetRenderDrawColor(renderer, 255, 120, 120, 255);
-        if (problem) Text(130, problem);
-        ShowScreen();
-        SDL_Delay(16);
-    }
-}
-
 static void Fail(const char *what)
 {
     char problem[256];
@@ -624,6 +439,52 @@ static void Fail(const char *what)
     SDL_Log("%s: %s", what, problem);
     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Project S-11", problem, window);
     Quit(1);
+}
+
+static void OpenWindow(void)
+{
+    int scale = 4;
+    SDL_Rect area = {0, 0, 1 << 14, 1 << 14};
+    if (SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &area))
+        scale = SDL_clamp(SDL_min(area.w / SCREEN_W, area.h / SCREEN_H) * 5 / 6, 2, 12);
+    int window_w = SCREEN_W * scale, window_h = SCREEN_H * scale;
+    bool same_size = settings.window_w >= SCREEN_H && settings.window_h >= SCREEN_H;
+    if (same_size) { /* as large as last time, if that fits */
+        window_w = SDL_min(settings.window_w, area.w);
+        window_h = SDL_min(settings.window_h, area.h);
+    }
+    const SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | (settings.full_screen ? SDL_WINDOW_FULLSCREEN : 0);
+    if (!SDL_CreateWindowAndRenderer("Project S-11", window_w, window_h, flags, &window, &renderer)) Fail("the window");
+    SDL_SetWindowMinimumSize(window, SCREEN_H, SCREEN_H);
+    ShowPointer(window, true);
+    if (!OpenPicture(window, renderer)) Fail("the picture");
+    if (same_size) PictureShape(&was_w, &was_h);
+    OpenPace(window, renderer);
+}
+
+static void OpenSound(void)
+{
+    if (SDL_InitSubSystem(SDL_INIT_AUDIO)) {
+        const SDL_AudioSpec spec = {SDL_AUDIO_F32, 2, SOUND_RATE};
+        audio = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, NULL, NULL);
+        if (audio) SDL_ResumeAudioStreamDevice(audio);
+    }
+    if (!audio) SDL_Log("No sound: %s", SDL_GetError());
+}
+
+static const u8 *GetRom(void)
+{
+    u8 *rom = options.rom ? LoadRom(options.rom) : FindRom();
+    if (!rom && test.frames) { SDL_Log("no ROM"); Quit(2); }
+    if (rom && options.rom && !test.frames) { /* the next start needs no option */
+        u8 *kept = FindRom();
+        if (!kept) KeepRom(rom);
+        SDL_free(kept);
+    }
+    if (!rom) SDL_Log("No ROM yet");
+    if (!rom) rom = AskForRom(window, renderer);
+    if (!test.frames) SDL_Log("The ROM is there");
+    return rom;
 }
 
 int main(int argc, char **argv)
@@ -646,44 +507,14 @@ int main(int argc, char **argv)
 #endif
     SDL_InitSubSystem(SDL_INIT_GAMEPAD);
 
-    int scale = 4;
-    SDL_Rect area = {0, 0, 1 << 14, 1 << 14};
-    if (SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &area))
-        scale = SDL_clamp(SDL_min(area.w / SCREEN_W, area.h / SCREEN_H) * 5 / 6, 2, 12);
-    int window_w = SCREEN_W * scale, window_h = SCREEN_H * scale;
-    bool same_size = settings.window_w >= SCREEN_H && settings.window_h >= SCREEN_H;
-    if (same_size) { /* as large as last time, if that fits */
-        window_w = SDL_min(settings.window_w, area.w);
-        window_h = SDL_min(settings.window_h, area.h);
-    }
-    if (!SDL_CreateWindowAndRenderer("Project S-11", window_w, window_h,
-                                     SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | (settings.full_screen ? SDL_WINDOW_FULLSCREEN : 0),
-                                     &window, &renderer)) Fail("the window");
-    SDL_SetWindowMinimumSize(window, SCREEN_H, SCREEN_H);
-    ShowPointer(window, true);
-    if (!OpenPicture(window, renderer)) Fail("the picture");
-    if (same_size) PictureShape(&was_w, &was_h);
+    OpenWindow();
     SDL_AddEventWatch(Watch, NULL);
 
-    u8 *rom = options.rom ? LoadRom(options.rom) : FindRom();
-    if (!rom && test.frames) { SDL_Log("no ROM"); Quit(2); }
-    if (rom && options.rom && !test.frames) { /* the next start needs no option */
-        u8 *kept = FindRom();
-        if (!kept) KeepRom(rom);
-        SDL_free(kept);
-    }
-    if (!rom) SDL_Log("No ROM yet");
-    mem.rom = rom ? rom : AskForRom();
-    if (!test.frames) SDL_Log("The ROM is there");
+    mem.rom = GetRom();
     if (options.problem[0]) ShowNote(options.problem);
     if (settings.hints < HINTS) settings.hints++;
 
-    if (!test.frames && SDL_InitSubSystem(SDL_INIT_AUDIO)) {
-        const SDL_AudioSpec spec = {SDL_AUDIO_F32, 2, SOUND_RATE};
-        audio = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, NULL, NULL);
-        if (audio) SDL_ResumeAudioStreamDevice(audio);
-    }
-    if (!audio && !test.frames) SDL_Log("No sound: %s", SDL_GetError());
+    if (!test.frames) OpenSound();
     ApplySettings();
     if (!test.frames) {
         LogDevices(window, renderer, audio);

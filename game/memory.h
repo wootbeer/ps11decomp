@@ -1,7 +1,5 @@
-/* The game's memory, laid out as on the Game Boy Color, with the names of decomp/symbols.txt.
- *
- * Keeping the layout is what lets each routine be compared with the original, byte for byte.
- * The host (the test rig now, the port later) owns `mem` and the hardware registers. */
+/* The game's memory, laid out as on the Game Boy Color, with the names of decomp/symbols.txt,
+ * so that each routine can be compared with the original. The host (port/ or rig/) owns `mem` and the registers. */
 #ifndef PS11_MEMORY_H
 #define PS11_MEMORY_H
 

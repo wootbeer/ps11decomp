@@ -1,9 +1,6 @@
-/* Smooth motion: in a level, the ground and everything on it drawn where it really is, between the Game Boy's pixels,
- * as many times a frame as the screen can show. Nothing in the game changes.
- *
- * The original moves the ground a whole pixel every fifth frame. On a small screen that was fine; on a large one each
- * is a jump. Here such steps are spread over the frames until the next one. What has a speed of its own has a place
- * in 1/256 of a pixel already, and is drawn there. */
+/* Smooth motion: a level's ground and sprites as layers, drawn between the Game Boy's pixels. Whole steps, as the
+ * ground's one pixel every fifth frame, are spread until the next; what has a speed is drawn where it really is.
+ * Nothing in the game changes. */
 #include "port.h"
 #include "hw.h"
 #include "../game/level.h"
@@ -249,8 +246,7 @@ void DrawSmooth(SDL_Renderer *r, float at_x, float at_y, float scale, float part
 
 static Uint32 Mix(Uint32 a, Uint32 b) { return (a & b) + ((a ^ b) >> 1 & 0x7f7f7f7f); }
 
-/* The Game Boy has few colors, so its artists made shades of two in a checkerboard. Large pixels show the board: here
- * such places get the shade that was meant. */
+/* A checkerboard of two colors becomes the shade that was meant. */
 static void Blend(const Uint32 *from, int w, int h, int pitch, Uint32 *to)
 {
     enum { ALIKE = 3 };
@@ -269,8 +265,8 @@ static void Blend(const Uint32 *from, int w, int h, int pitch, Uint32 *to)
     }
 }
 
-/* From Scale2x (Andrea Mazzoleni): a corner between two neighbors of one color takes that color. Only where the
- * pixel is part of a shape and not a dot or a thin line's end, so that letters stay as they are. */
+/* The idea of Scale2x (Andrea Mazzoleni): a corner between two neighbors of one color takes that color. Not for dots
+ * and the ends of thin lines, so that letters stay as they are. */
 static void Twice(const Uint32 *from, int w, int h, Uint32 *to)
 {
     for (int y = 0; y < h; y++) {

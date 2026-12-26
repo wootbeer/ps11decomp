@@ -1,5 +1,5 @@
-/* Buttons on a touch screen: a stick for the directions wherever the left thumb goes down, and round
- * buttons on the right. They show on a phone, elsewhere once the screen is touched, and go when a gamepad or keyboard is used. */
+/* Touch buttons: a stick wherever the left thumb goes down, round buttons on the right. Shown on a phone, elsewhere once
+ * the screen is touched; a gamepad or keyboard hides them. */
 #include "port.h"
 #include <string.h>
 

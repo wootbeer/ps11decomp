@@ -40,12 +40,14 @@ Each routine runs beside the original from the same states, and all of memory is
 ## 4. The port
 SDL3, CMake; Windows, Linux, Steam Deck, Android. The original's look and play by default.
 - [x] Video, sound, input (`port/`)
-- [x] Finding the ROM: folders, a file dialog or drag and drop on the desktop; on Android the Descore picker, as in odelldecomp
+- [x] Finding the ROM: folders, a file dialog or drag and drop on the desktop; on Android a picker of its own
 - [x] Touch controls
 - [x] Builds on GitHub Actions
-- [ ] Tried on real machines: Windows, a Steam Deck, Android phones
+- [x] Tried on Windows and an Android phone
+- [ ] Tried on a Steam Deck, and on screens faster than 60 Hz
 - [x] Releases are built and published from a version tag ([RELEASING.md](RELEASING.md))
-- [ ] The Android signing key, and the first release
+- [x] The Android signing key
+- [ ] The first release
 
 ## 5. Modern features (off by default, but for the pause)
 - [x] A menu over the game, for keyboard, gamepad, mouse and touch; settings are kept
@@ -61,3 +63,4 @@ SDL3, CMake; Windows, Linux, Steam Deck, Android. The original's look and play b
 - [x] A pause when the player goes to another window or app, or the gamepad goes away
 - [x] Quick save and load, volumes for music and effects, the window's size kept
 - [x] Touch buttons: size, look, side, height; the phone vibrates
+- [x] Mouse control, smooth motion, tone, bass and treble, a log to share
