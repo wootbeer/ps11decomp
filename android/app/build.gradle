@@ -6,9 +6,7 @@ plugins {
 def portVersion = rootProject.file('../VERSION').text.trim()
 def portVersionCode = portVersion.tokenize('.').collect { it as int }.with { it[0] * 10000 + it[1] * 100 + it[2] }
 
-// Release signing key from PS11_KEYSTORE, PS11_KEYSTORE_PASSWORD, PS11_KEY_ALIAS and
-// PS11_KEY_PASSWORD. Without them the debug key is used, which is fine
-// for testing but not for releases: updates must be signed with the same key.
+// The signing key: docs/RELEASING.md. Without it the debug key is used.
 def releaseKeystore = System.getenv('PS11_KEYSTORE')
 
 android {
@@ -39,6 +37,9 @@ android {
         }
     }
 
+    // the licenses go with the app
+    sourceSets.main.assets.srcDirs += layout.buildDirectory.dir('licenses').get().asFile
+
     signingConfigs {
         if (releaseKeystore) {
             release {
@@ -66,3 +67,9 @@ android {
         abortOnError false
     }
 }
+
+def copyLicenses = tasks.register('copyLicenses', Copy) {
+    from('../../COPYING', '../../licenses')
+    into layout.buildDirectory.dir('licenses/licenses')
+}
+tasks.named('preBuild') { dependsOn copyLicenses }

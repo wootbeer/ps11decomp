@@ -28,8 +28,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 /** Finds the player's ROM in a picked folder, picked or shared files, or a typed path, including inside
- *  zips and whatever its name, and copies it into the app. Based on Descent-GX's Descore importer.
- *  Runs on a background thread. */
+ *  zips and whatever its name, and copies it into the app. Runs on a background thread. */
 final class Importer {
     private Importer() {}
 

@@ -1,8 +1,5 @@
-/* The boss at the end of each level.
- *
- * A boss is a picture on the map, moved with the scroll registers, with invisible or small objects
- * on top for what can be hit. Each has a chain of states that sets it up a frame at a time, and
- * then its fight. */
+/* The boss at the end of each level: a picture on the map, moved with the scroll registers, with objects on top for
+ * what can be hit. A chain of states sets it up a frame at a time; the last one is the fight. */
 #include "level.h"
 #include <string.h>
 

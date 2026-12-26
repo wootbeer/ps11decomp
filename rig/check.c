@@ -1,16 +1,9 @@
-/* Compares the C of game/ with the original, call by call.
+/* Compares the C of game/ with the original, call by call. Memory is copied as a routine of the table below starts;
+ * when it ends the C runs on the copy, and memory and what was written to the hardware must be the same. The C reads
+ * from the hardware what the original read.
  *
- * While the original plays, each routine of the table below is caught as it starts: all of
- * memory is copied. When it ends, the C runs on that copy, and what the two left in memory
- * and wrote to the hardware must be the same, byte for byte. Interrupts wait meanwhile. The C
- * reads from the hardware what the original read.
- *
- * Not compared: the stack below the call, and $ffa6-$ffaa, bytes the assembly uses to pass
- * what are parameters and local variables in C.
- *
- * Where a routine waits for the next frame, the original really waits, and then both do what
- * the VBlank interrupt does; the C runs the sound first, as the original's WaitVBlank does.
- */
+ * Not compared: the stack below the call, and $ffa6-$ffaa, which the assembly uses for what are parameters and local
+ * variables in C. At a wait for the next frame both do what the VBlank interrupt does, the sound first. */
 #include "check.h"
 #include "../game/level.h"
 #include "../port/hw.h"

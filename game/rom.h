@@ -1,6 +1,5 @@
 /* Where the game's data is in the ROM: the address in its bank. The same names, without ROM_, are in
- * decomp/symbols.txt, with what each is made of; the levels' and most of the bosses' own data is found
- * through ROM_LEVELS and the table in bosses.c. */
+ * decomp/symbols.txt. */
 #ifndef PS11_ROM_H
 #define PS11_ROM_H
 

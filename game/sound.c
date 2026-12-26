@@ -1,8 +1,5 @@
-/* Music and sound effects.
- *
- * A song is an order of patterns; a pattern is commands for all channels. An instrument is a sound
- * effect: small programs, one for each channel, that write the hardware's registers. The game's
- * effects take a channel over from the music until they end. */
+/* Music and sound effects. A song is an order of patterns, a pattern is commands for all channels, and an instrument is
+ * a sound effect: a small program for each channel. The game's effects take a channel from the music until they end. */
 #include "memory.h"
 
 enum { CHANNELS = 4, WAVE_CHANNEL = 2, NOISE_CHANNEL = 3 };

@@ -31,13 +31,6 @@ static const struct { const char *name; int *value, least, most; const char *val
 enum { LINES = SDL_arraysize(lines), FOR_PLAYERS = LINES - 2 };
 static int at_first[LINES];
 
-static char *SettingsPath(void)
-{
-    char *path;
-    SDL_asprintf(&path, "%ssettings.txt", PortFolder());
-    return path;
-}
-
 static void ReadBinding(int *to, char *value, int from, int before)
 {
     char *more = NULL;
@@ -52,7 +45,7 @@ void LoadSettings(void)
 {
     DefaultBindings();
     for (int i = 0; i < LINES; i++) at_first[i] = *lines[i].value;
-    char *path = SettingsPath(), *text = SDL_LoadFile(path, NULL), *more = NULL;
+    char *path = PortFile("settings.txt"), *text = SDL_LoadFile(path, NULL), *more = NULL;
     SDL_free(path);
     for (char *line = text ? SDL_strtok_r(text, "\r\n", &more) : NULL; line; line = SDL_strtok_r(NULL, "\r\n", &more)) {
         char *value = SDL_strstr(line, " = ");
@@ -92,8 +85,7 @@ void LogSettings(void)
 
 void SaveSettings(void)
 {
-    char *path = SettingsPath(), *temp;
-    SDL_asprintf(&temp, "%s.new", path);
+    char *path = PortFile("settings.txt"), *temp = PortFile("settings.txt.new");
     SDL_IOStream *f = SDL_IOFromFile(temp, "wb");
     if (f) {
         for (int i = 0; i < LINES; i++) SDL_IOprintf(f, "%s = %d\n", lines[i].name, *lines[i].value);

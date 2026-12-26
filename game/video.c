@@ -144,9 +144,8 @@ static void ListAllSprites(u8 end)
     }
 }
 
-/* Turns the queue into hardware sprites. When they don't all fit, the next frame starts with the
- * ones that were left; one frame fills from the front and the next from the back. When they do
- * fit, the queue goes around again until the hardware's 40 are full. */
+/* Turns the queue into the 40 hardware sprites, from the front one frame and the back the next. The next frame starts
+ * with those that were left; if all fit, the queue goes around again. */
 void DrawSprites(void)
 {
     for (int i = 0; i < OAM_SIZE; i += 4) wOamA[i] = 0;

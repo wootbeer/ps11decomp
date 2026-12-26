@@ -25,9 +25,8 @@ enum { SIDES_GROUND, SIDES_FADE, SIDES_COLOR };
 extern struct Sides { int style, dim; } hwSides; /* how the added pixels look; dim: tenths darker */
 int HwDrawWide(u16 pixels[SCREEN_H][WIDE_W], int side);
 
-/* The parts of the same picture, for a host that moves them itself: the field's ground, `margin` larger on each side;
- * false if some of it is in front of the sprites. Then a sprite's tile, HW_CLEAR where nothing is; gives back its
- * height, 0 if it is behind the ground. All as the last picture was drawn. */
+/* The last picture's parts, for smooth motion. The ground, `margin` larger on each side: false if some of it is in front
+ * of the sprites. A sprite's tile, HW_CLEAR where nothing is: its height, or 0 if it is behind the ground. */
 enum { HW_CLEAR = 0x8000 };
 bool HwDrawGround(u16 *out, int pitch, int side, int margin);
 int HwSpriteTile(const struct Sprite *s, u16 out[16][8]);

@@ -127,7 +127,7 @@ The map moves a whole pixel every fifth frame, and what stands on it does the sa
 sprites (`moreSprites.group`), at their places in fractions of a pixel.
 - What has a speed has a place in 1/256 pixels. Whole steps, a few frames apart, are spread until the next one is due;
   the picture is then up to a pixel behind the game. The ship is never late.
-- A faster screen gets pictures between the last frame's places and this one's (`ShowFrameSmoothly` in `port/main.c`).
+- A faster screen gets pictures between the last frame's places and this one's (`port/pace.c`).
   The game still makes 60 frames a second, and its speed goes before the number of pictures.
 - `QueueSpriteOf` says whose each sprite is, so that it can be followed. All sprites are shown, as in widescreen.
 - If a level's picture can't be made of these layers (a sprite behind the ground), the plain one is shown.

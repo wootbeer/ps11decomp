@@ -51,6 +51,10 @@ jobs:
           cmake -S . -B build/port -DCMAKE_BUILD_TYPE=Release -DPS11_STATIC_SDL3=ON -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64.cmake
           cmake --build build/port -j4
           x86_64-w64-mingw32-strip build/port/ProjectS11.exe
+          # nothing to install: only what every Windows has
+          dlls=$(x86_64-w64-mingw32-objdump -p build/port/ProjectS11.exe | sed -n 's/.*DLL Name: //p')
+          echo "$dlls"
+          if echo "$dlls" | grep -viE '^(advapi32|gdi32|imm32|kernel32|msvcrt|ole32|oleaut32|setupapi|shell32|user32|version|winmm)\.dll$'; then exit 1; fi
           mkdir -p dist
           cp -r build/port/ProjectS11.exe README.md COMMAND_LINE.md CHANGELOG.md COPYING licenses dist/
       - uses: actions/upload-artifact@v4

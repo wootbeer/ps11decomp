@@ -1,6 +1,5 @@
-/* From the chip's sound to the speakers'. Its square waves have overtones far above what 48000 samples a second can
- * hold; cut off carelessly they come back as a harshness that a Game Boy doesn't have. So the sound is made at four
- * times the rate, and what is too high is taken out before three of four samples are left out. */
+/* From the chip's sound to the speakers'. It is made at four times the rate and filtered down: the square waves'
+ * overtones would come back as harsh noise otherwise. Then the player's tone, bass and treble. */
 #include "port.h"
 
 enum { TAPS = 128, KEEP = TAPS - TONE_TIMES };

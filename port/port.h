@@ -13,6 +13,7 @@ u8 *FindRom(void);                  /* in the folders it is looked for in */
 bool KeepRom(const u8 *rom);        /* so that the next start finds it */
 const char *RomFolder(void);        /* the folder to tell the player */
 const char *PortFolder(void);       /* where settings and saved games go */
+char *PortFile(const char *name);   /* a file there, to SDL_free */
 
 /* ---- settings.c ---- */
 enum { SCALE_WHOLE, SCALE_FIT };
@@ -141,7 +142,17 @@ void DrawFps(SDL_Renderer *renderer);   /* counts the pictures too */
 enum { MENU_CONTINUE, MENU_RESUME, MENU_START_OVER, MENU_LEVEL, MENU_QUIT };
 int RunMenu(SDL_Window *window, SDL_Renderer *renderer, int *level); /* what to do then */
 
+/* ---- ask.c ---- */
+u8 *AskForRom(SDL_Window *window, SDL_Renderer *renderer);
+
+/* ---- pace.c ---- */
+typedef void ShowPart(float part);      /* shows the picture, so far into the frame, 0 to 1 */
+void OpenPace(SDL_Window *window, SDL_Renderer *renderer);
+void WaitForNextFrame(void);
+void ShowFrameSmoothly(ShowPart *show); /* and waits */
+
 /* ---- main.c ---- */
+void HandleEvent(const SDL_Event *e);
 extern bool helped;                     /* some of this score was made with the endless options */
 void ApplySettings(void);
 void TryVolume(float of);               /* a tone, as loud as the volume times this */

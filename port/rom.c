@@ -234,9 +234,8 @@ static bool MarkPortable(const char *folder)
     return SDL_CloseIO(f) && ok;
 }
 
-/* The program's own folder with portable.txt in it, which a new player gets. Else the user's: %APPDATA%,
- * ~/.local/share. That is for those who played before there was a choice, who took the file away, or whose program
- * is where it can't write. */
+/* The program's own folder if portable.txt is there or it is the first start; else, or if it can't be written to, the
+ * user's: %APPDATA%, ~/.local/share. */
 static void ChooseFolder(char *folder, size_t size)
 {
     const char *base = test.frames ? NULL : SDL_GetBasePath();
@@ -275,6 +274,13 @@ const char *PortFolder(void)
     }
 #endif
     return folder;
+}
+
+char *PortFile(const char *name)
+{
+    char *path;
+    SDL_asprintf(&path, "%s%s", PortFolder(), name);
+    return path;
 }
 
 const char *RomFolder(void)

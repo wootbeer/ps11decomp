@@ -1,5 +1,5 @@
-/* What a player can send when something is wrong: log.txt, next to the settings, and the one of the start before in
- * log-before.txt. Only what the program did and what it runs on: no folders, which may have the player's name. */
+/* log.txt, for a player to send when something is wrong, and log-before.txt, of the start before. Never log folders:
+ * they may have the player's name in them. */
 #include "port.h"
 
 static SDL_IOStream *file;
@@ -21,9 +21,7 @@ static void SDLCALL Write(void *data, int category, SDL_LogPriority priority, co
 
 void StartLog(void)
 {
-    char *path, *before;
-    SDL_asprintf(&path, "%slog.txt", PortFolder());
-    SDL_asprintf(&before, "%slog-before.txt", PortFolder());
+    char *path = PortFile("log.txt"), *before = PortFile("log-before.txt");
     SDL_RenamePath(path, before);
     file = SDL_IOFromFile(path, "wb");
     SDL_free(path);
