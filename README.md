@@ -6,6 +6,8 @@ Linux, the Steam Deck and Android on SDL3.
 Unofficial fan project, not affiliated with the rights holders. **No game files are included.** You need your own copy of
 the game.
 
+Over 20 years in the making, yes I did my original dump of this game a long time ago, now fully realized as a port.
+
 - **Plays as the original did**, checked against it frame by frame. Everything new is a switch in the menu
 - **Widescreen, smooth motion, saved games, rewind, touch and mouse control**, and [more](#features)
 - **Byte-exact decomp**: the assembly made from your ROM builds back to the same ROM
